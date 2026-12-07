@@ -1,0 +1,13 @@
+{
+  "name": "falcon-md",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FALCON MD command menu prototype",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
