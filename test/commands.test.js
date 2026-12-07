@@ -34,6 +34,19 @@ test("botname command reads the configured local bot name", () => {
   assert.match(handleMessage("botname"), /FALCON MD/);
 });
 
+test("WhatsApp runtime reflects the live connection in menu and status commands", () => {
+  const runtime = {
+    whatsappRuntime: true,
+    botName: "FALCON MD",
+    ownerName: "Bot Owner"
+  };
+  assert.match(handleMessage("menu", runtime), /WhatsApp connected/i);
+  assert.match(handleMessage("ping", runtime), /connected to WhatsApp/i);
+  assert.match(handleMessage("about", runtime), /WhatsApp-linked command bot/i);
+  assert.match(handleMessage("botname", runtime), /server setting/i);
+  assert.match(handleMessage("owner", runtime), /server setting/i);
+});
+
 test("features command lists six browser-local feature settings", () => {
   const result = handleMessage("features", { features: { welcome: true, aichat: true } });
   assert.match(result, /Group Welcome: ON/);
