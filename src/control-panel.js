@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,6 +9,33 @@ const PAGE = path.join(ROOT, "index.html");
 
 export function createControlToken() {
   return randomBytes(24).toString("base64url");
+}
+
+export async function loadOrCreateControlToken(tokenFile) {
+  await mkdir(path.dirname(tokenFile), { recursive: true });
+
+  try {
+    const saved = (await readFile(tokenFile, "utf8")).trim();
+    if (/^[A-Za-z0-9_-]{32}$/.test(saved)) return saved;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+
+  const token = createControlToken();
+  try {
+    await writeFile(tokenFile, token + "\n", {
+      encoding: "utf8",
+      mode: 0o600,
+      flag: "wx"
+    });
+    return token;
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    const saved = (await readFile(tokenFile, "utf8")).trim();
+    if (/^[A-Za-z0-9_-]{32}$/.test(saved)) return saved;
+    await writeFile(tokenFile, token + "\n", { encoding: "utf8", mode: 0o600 });
+    return token;
+  }
 }
 
 function sendJson(res, status, payload) {
