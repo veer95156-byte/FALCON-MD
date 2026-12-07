@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { startControlPanel, createControlToken } from "../src/control-panel.js";
+import { startControlPanel, createControlToken, loadOrCreateControlToken } from "../src/control-panel.js";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 
 test("control panel requires its access token and saves the two requested group features", async t => {
   const token = createControlToken();
@@ -88,4 +91,20 @@ test("control panel rejects unsupported settings and invalid values", async t =>
     body: JSON.stringify({ publicMode: true })
   });
   assert.equal(unsupported.status, 400);
+});
+
+
+test("dashboard access code stays the same after restarting the bot", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "falcon-control-"));
+  const tokenFile = path.join(directory, "control-panel-token");
+  try {
+    const first = await loadOrCreateControlToken(tokenFile);
+    const second = await loadOrCreateControlToken(tokenFile);
+    const stored = (await readFile(tokenFile, "utf8")).trim();
+    assert.equal(first.length, 32);
+    assert.equal(second, first);
+    assert.equal(stored, first);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
