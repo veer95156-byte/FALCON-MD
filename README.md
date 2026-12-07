@@ -15,6 +15,26 @@ The live runtime is intentionally limited:
 
 Live commands: `menu`, `hi`, `help`, `ping`, `about`, `botname`, `owner`, `features`, `safety`, `groupmenu`, `toolsmenu`, `ownermenu`, and `mode status/private`.
 
+### Quick shortcuts
+
+| Shortcut | Full command |
+|---|---|
+| `m` | `menu` |
+| `g` | `groupmenu` |
+| `t` | `toolsmenu` |
+| `o` | `ownermenu` |
+| `h` | `help` |
+| `p` | `ping` |
+| `a` | `about` |
+| `bn` | `botname` |
+| `ow` | `owner` |
+| `f` | `features` |
+| `s` | `safety` |
+| `ms` | `mode status` |
+| `mp` | `mode private` |
+
+Shortcuts work without a dot or prefix and are available only from the linked owner account.
+
 Sending `mode public` returns a notice that PUBLIC mode is disabled. The bot will remain PRIVATE.
 
 ## Important account-risk note
