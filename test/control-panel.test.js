@@ -2,19 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { startControlPanel, createControlToken } from "../src/control-panel.js";
 
-test("control panel requires its access token and supports live settings updates", async t => {
+test("control panel requires its access token and saves the two requested group features", async t => {
   const token = createControlToken();
   assert.equal(typeof token, "string");
   assert.ok(token.length >= 32);
 
   let settings = {
     connected: true,
-    mode: "PRIVATE",
-    botEnabled: true,
-    menuEnabled: true,
-    infoEnabled: true,
-    botName: "FALCON MD",
-    ownerName: ""
+    antiLinkEnabled: false,
+    welcomeEnabled: false,
+    welcomeMessage: "Welcome {name} to {group}!"
   };
 
   const server = await startControlPanel({
@@ -25,8 +22,7 @@ test("control panel requires its access token and supports live settings updates
   });
   t.after(() => new Promise(resolve => server.close(resolve)));
 
-  const address = server.address();
-  const base = "http://127.0.0.1:" + address.port;
+  const base = "http://127.0.0.1:" + server.address().port;
 
   const locked = await fetch(base + "/api/status");
   assert.equal(locked.status, 401);
@@ -35,7 +31,7 @@ test("control panel requires its access token and supports live settings updates
     headers: { Authorization: "Bearer " + token }
   });
   assert.equal(status.status, 200);
-  assert.equal((await status.json()).settings.mode, "PRIVATE");
+  assert.equal((await status.json()).settings.connected, true);
 
   const saved = await fetch(base + "/api/settings", {
     method: "POST",
@@ -43,20 +39,25 @@ test("control panel requires its access token and supports live settings updates
       Authorization: "Bearer " + token,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ botEnabled: false, botName: "FALCON TEST" })
+    body: JSON.stringify({
+      antiLinkEnabled: true,
+      welcomeEnabled: true,
+      welcomeMessage: "Hello {name}, welcome to {group}!"
+    })
   });
   assert.equal(saved.status, 200);
   const result = await saved.json();
-  assert.equal(result.settings.botEnabled, false);
-  assert.equal(result.settings.botName, "FALCON TEST");
+  assert.equal(result.settings.antiLinkEnabled, true);
+  assert.equal(result.settings.welcomeEnabled, true);
+  assert.equal(result.settings.welcomeMessage, "Hello {name}, welcome to {group}!");
 });
 
-test("control panel rejects unsupported and invalid setting values", async t => {
+test("control panel rejects unsupported settings and invalid values", async t => {
   const token = createControlToken();
   const server = await startControlPanel({
     token,
     port: 0,
-    getSettings: () => ({ mode: "PRIVATE" }),
+    getSettings: () => ({ connected: false }),
     updateSettings: async () => {}
   });
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -70,9 +71,16 @@ test("control panel rejects unsupported and invalid setting values", async t => 
   const invalidBoolean = await fetch(base + "/api/settings", {
     method: "POST",
     headers,
-    body: JSON.stringify({ menuEnabled: "yes" })
+    body: JSON.stringify({ antiLinkEnabled: "yes" })
   });
   assert.equal(invalidBoolean.status, 400);
+
+  const tooLong = await fetch(base + "/api/settings", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ welcomeMessage: "x".repeat(501) })
+  });
+  assert.equal(tooLong.status, 400);
 
   const unsupported = await fetch(base + "/api/settings", {
     method: "POST",
