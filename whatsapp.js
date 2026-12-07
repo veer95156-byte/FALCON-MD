@@ -27,6 +27,7 @@ const settings = {
 const LIVE_COMMANDS = new Set([
   "menu", "hi", "hii", "hey", "hello", "start", "mainmenu",
   "groupmenu", "toolsmenu", "ownermenu",
+  "m", "g", "t", "o", "h", "p", "a", "bn", "ow", "f", "s",
   "help", "ping", "about", "botname", "owner", "features", "safety"
 ]);
 
