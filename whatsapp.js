@@ -87,22 +87,22 @@ async function moderateGroupLink(sock, message) {
   const text = extractText(message.message);
   if (!text || !containsLink(text)) return false;
 
-  const senderJid = message.key?.participant;
-  if (!senderJid) return false;
+  const senderIds = [message.key?.participant, message.key?.participantAlt].filter(Boolean);
+  if (senderIds.length === 0) return false;
 
   const metadata = await getGroupMetadata(sock, jid);
   if (!metadata) return false;
 
   const sender = metadata.participants?.find(participant =>
-    participantMatches(participant, senderJid)
+    senderIds.some(senderId => participantMatches(participant, senderId))
   );
 
   // If the sender's role cannot be verified, leave the message untouched.
   if (!sender || participantIsAdmin(sender)) return false;
 
+  const botIds = [sock.user?.id, sock.user?.lid, sock.user?.phoneNumber].filter(Boolean);
   const botParticipant = metadata.participants?.find(participant =>
-    participantMatches(participant, sock.user?.id) ||
-    participantMatches(participant, sock.user?.lid)
+    botIds.some(botId => participantMatches(participant, botId))
   );
 
   // Deletion is attempted only when the linked account is a group admin.
@@ -134,7 +134,9 @@ async function handleNewParticipants(sock, update) {
 
   const jid = update.id;
   const participantIds = Array.isArray(update.participants)
-    ? update.participants.filter(value => typeof value === "string" && value.includes("@"))
+    ? update.participants
+        .map(value => typeof value === "string" ? value : value?.id || value?.jid || value?.lid || value?.phoneNumber)
+        .filter(value => typeof value === "string" && value.includes("@"))
     : [];
 
   if (!jid?.endsWith("@g.us") || participantIds.length === 0) return;
