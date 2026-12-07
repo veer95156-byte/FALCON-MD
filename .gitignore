@@ -5,3 +5,4 @@ npm-debug.log*
 !.env.example
 .whatsapp-session/
 auth_info/
+.falcon-data/
