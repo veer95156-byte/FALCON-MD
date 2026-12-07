@@ -154,7 +154,7 @@ async function sendLinkWarning(sock, groupJid, mentionJid) {
     "यदि आपने दोबारा लिंक साझा किया, तो आपको समूह से हटा दिया जाएगा और फिर दोबारा समूह में नहीं जोड़ा जाएगा।",
     "",
     "कृपया समूह के नियमों का पालन करें।"
-  ].join("\\n");
+  ].join("\n");
 
   try {
     await sock.sendMessage(groupJid, {
