@@ -61,7 +61,6 @@ export async function findParticipantByJids(participants, jids, lidMapping) {
 
   for (const participant of participants || []) {
     const ids = participantIds(participant);
-    await rememberAliases(ids, lidMapping);
     const aliases = await resolveJidAliases(ids, lidMapping);
     if ([...aliases].some(alias => wanted.has(alias))) return participant;
   }
