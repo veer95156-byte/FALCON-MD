@@ -133,6 +133,32 @@
     .locked .field{margin:17px 0 13px}
     .locked .btn{width:100%}
     .hidden{display:none!important}
+    .inactive-card{padding:21px;border:1px solid rgba(255,255,255,.92);border-radius:var(--radius);background:rgba(255,255,255,.58);backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.92)}
+    .inactive-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+    .inactive-head h3{margin:0 0 4px;font:700 14px 'Manrope',sans-serif;color:#624454}
+    .inactive-head p{margin:0;color:#927887;font-size:10px;line-height:1.6}
+    .inactive-badge{flex:0 0 auto;padding:6px 9px;border:1px solid rgba(198,130,160,.25);border-radius:999px;background:rgba(255,255,255,.55);color:#a35d7d;font-size:9px;font-weight:800;letter-spacing:.08em}
+    .inactive-toolbar{display:flex;gap:9px;align-items:center;margin:14px 0}
+    .inactive-toolbar select{min-width:0;flex:1;height:40px;padding:0 12px;border:1px solid rgba(190,125,153,.25);border-radius:12px;background:rgba(255,255,255,.7);color:#674858;font:600 11px 'DM Sans',sans-serif}
+    .inactive-toolbar select:focus{outline:none;border-color:rgba(193,111,148,.6);box-shadow:0 0 0 3px rgba(217,151,179,.13)}
+    .inactive-summary{margin:11px 0;color:#987a89;font-size:10px}
+    .member-list{display:grid;gap:8px;max-height:370px;overflow:auto;padding-right:3px}
+    .member-row{display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid rgba(190,125,153,.17);border-radius:14px;background:rgba(255,255,255,.47)}
+    .member-row input{width:16px;height:16px;flex:0 0 auto;accent-color:#c77f9e}
+    .member-meta{min-width:0;flex:1}
+    .member-name{display:block;overflow:hidden;color:#654758;font-size:11px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+    .member-detail{display:block;margin-top:3px;color:#a18491;font-size:9px;line-height:1.5}
+    .member-age{flex:0 0 auto;padding:5px 8px;border-radius:9px;background:rgba(241,215,226,.55);color:#a45f7e;font-size:9px;font-weight:800}
+    .member-warned{display:block;margin-top:3px;color:#6c9a7a;font-size:8px;font-weight:700}
+    .inactive-empty{padding:24px 14px;border:1px dashed rgba(190,125,153,.25);border-radius:14px;color:#9b7e8c;text-align:center;font-size:10px}
+    .inactive-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:13px;border-top:1px solid rgba(190,125,153,.15)}
+    .selection-count{color:#8e6c7c;font-size:10px;font-weight:700}
+    .danger-btn{border:1px solid rgba(190,89,117,.28);border-radius:11px;padding:9px 13px;min-height:38px;background:rgba(255,235,241,.75);color:#a64c69;font-size:9px;font-weight:900;letter-spacing:.08em;cursor:pointer}
+    .danger-btn:hover{background:#ffe2eb}
+    .danger-btn:disabled,.inactive-actions .btn:disabled{opacity:.45;cursor:not-allowed}
+    .inactive-note{margin:12px 0 0;color:#9b7e8c;font-size:9px;line-height:1.65}
+    .inactive-result{min-height:18px;margin-top:10px;color:#a45f7e;font-size:10px}
+    .inactive-result.good{color:#6f9e7b}
     @media(max-width:900px){.layout{grid-template-columns:205px minmax(0,1fr)}.sidebar{padding-inline:12px}.main{padding-inline:22px}.overview{grid-template-columns:1fr}.summary-card{min-height:112px}}
     @media(max-width:700px){
       .layout{display:block}.sidebar{position:relative;height:auto;padding:14px 16px;border-right:0;border-bottom:1px solid rgba(255,255,255,.8);flex-direction:row;align-items:center;justify-content:space-between}
@@ -140,7 +166,7 @@
       .side-label,.nav,.sidebar-bottom{display:none}.main{padding:21px 15px 28px}
       .topbar{margin-bottom:25px}.top-actions{gap:7px}.private-pill{display:none}.heading-row{align-items:flex-start;flex-direction:column;margin-bottom:18px}
       .refresh{align-self:flex-start}.overview{gap:10px}.welcome-banner{min-height:150px;padding:20px}.summary-card{min-height:104px;padding:16px}
-      .feature-grid{grid-template-columns:1fr;gap:11px}.card{padding:18px}.section-title{margin-top:23px}.footnote{flex-direction:column;gap:5px}
+      .feature-grid{grid-template-columns:1fr;gap:11px}.card{padding:18px}.inactive-card{padding:17px}.inactive-toolbar{align-items:stretch;flex-direction:column}.inactive-toolbar .refresh{justify-content:center}.inactive-actions{align-items:stretch;flex-direction:column}.inactive-actions .btn,.inactive-actions .danger-btn{width:100%}.footnote{flex-direction:column;gap:5px}
     }
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
     @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
@@ -278,6 +304,33 @@
           </section>
         </div>
 
+        <section class="inactive-card" id="inactive-manager">
+          <div class="inactive-head">
+            <div>
+              <h3>Inactive Members Manager</h3>
+              <p>Review members with no observed group activity for 5 days. Admins are excluded.</p>
+            </div>
+            <span class="inactive-badge">5 DAYS</span>
+          </div>
+          <div class="inactive-toolbar">
+            <select id="inactive-group" aria-label="Choose a group">
+              <option value="">Choose a group…</option>
+            </select>
+            <button class="refresh" id="load-inactive" type="button">LOAD INACTIVE LIST</button>
+          </div>
+          <p class="inactive-summary" id="inactive-summary">Choose a group to view inactive members.</p>
+          <div class="member-list" id="inactive-list">
+            <div class="inactive-empty">Inactive member list will appear here.</div>
+          </div>
+          <div class="inactive-actions">
+            <span class="selection-count" id="selection-count">0 / 10 selected</span>
+            <button class="btn secondary" id="warn-inactive" type="button" disabled>SEND HINDI WARNING</button>
+            <button class="danger-btn" id="remove-inactive" type="button" disabled>REMOVE SELECTED</button>
+          </div>
+          <p class="inactive-note">Activity counting begins when tracking starts. If the bot is disconnected for more than 5 minutes, the inactivity timer is reset on reconnect so members are not marked inactive during bot downtime. Send the warning first; removal requires your confirmation. The bot must be a group admin.</p>
+          <div class="inactive-result" id="inactive-result" aria-live="polite"></div>
+        </section>
+
         <footer class="footnote">
           <span>FALCON MD · ANTI-LINK + WELCOME MESSAGE</span>
           <span>Private dashboard · Keep your access code secure</span>
@@ -316,6 +369,201 @@
       if (response.status === 401) throw new Error("Access code is not valid. Enter the current code from your private terminal/server logs.");
       if (!response.ok) throw new Error(body.error || "Could not save settings.");
       return body;
+    }
+
+    let inactiveGroups = [];
+    let inactiveMembers = [];
+
+    function setInactiveResult(message, good = false) {
+      $("inactive-result").textContent = message;
+      $("inactive-result").classList.toggle("good", good);
+    }
+
+    function selectedInactiveJids() {
+      return [...$("inactive-list").querySelectorAll('input[type="checkbox"]:checked')]
+        .map(input => input.value);
+    }
+
+    function updateInactiveSelection() {
+      const selected = selectedInactiveJids();
+      $("selection-count").textContent = selected.length + " / 10 selected";
+      $("warn-inactive").disabled = selected.length === 0;
+      const chosenMembers = inactiveMembers.filter(member => selected.includes(member.jid));
+      $("remove-inactive").disabled = selected.length === 0 ||
+        chosenMembers.length !== selected.length ||
+        chosenMembers.some(member => !member.warnedAt);
+      $("inactive-list").querySelectorAll('input[type="checkbox"]').forEach(input => {
+        input.disabled = !input.checked && selected.length >= 10;
+      });
+    }
+
+    function renderInactiveMembers(members) {
+      inactiveMembers = members;
+      const list = $("inactive-list");
+      list.replaceChildren();
+
+      if (!members.length) {
+        const empty = document.createElement("div");
+        empty.className = "inactive-empty";
+        empty.textContent = "No non-admin members have reached 5 days of tracked inactivity in this group.";
+        list.append(empty);
+      } else {
+        for (const member of members) {
+          const row = document.createElement("label");
+          row.className = "member-row";
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.value = member.jid;
+          checkbox.addEventListener("change", updateInactiveSelection);
+
+          const meta = document.createElement("span");
+          meta.className = "member-meta";
+
+          const name = document.createElement("span");
+          name.className = "member-name";
+          name.textContent = member.displayName || member.jid;
+
+          const detail = document.createElement("span");
+          detail.className = "member-detail";
+          detail.textContent = "Last active: " + new Date(member.lastActiveAt).toLocaleString();
+
+          meta.append(name, detail);
+          if (member.warnedAt) {
+            const warned = document.createElement("span");
+            warned.className = "member-warned";
+            warned.textContent = "Hindi warning sent";
+            meta.append(warned);
+          }
+
+          const age = document.createElement("span");
+          age.className = "member-age";
+          age.textContent = member.inactiveDays + " DAYS";
+
+          row.append(checkbox, meta, age);
+          list.append(row);
+        }
+      }
+
+      $("inactive-summary").textContent = members.length
+        ? members.length + " inactive non-admin member(s) found. Select up to 10."
+        : "No inactive non-admin members found for this group.";
+      updateInactiveSelection();
+    }
+
+    async function loadInactiveGroups() {
+      $("inactive-summary").textContent = "Loading your groups…";
+      try {
+        const result = await api("/api/inactivity/groups");
+        inactiveGroups = result.groups || [];
+        const select = $("inactive-group");
+        const previous = select.value;
+        select.replaceChildren();
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Choose a group…";
+        select.append(placeholder);
+
+        for (const group of inactiveGroups) {
+          const option = document.createElement("option");
+          option.value = group.jid;
+          option.textContent = group.subject + " (" + group.memberCount + ")";
+          select.append(option);
+        }
+
+        if (inactiveGroups.some(group => group.jid === previous)) select.value = previous;
+        if (select.value) await loadInactiveMembers();
+        else {
+          renderInactiveMembers([]);
+          $("inactive-summary").textContent = inactiveGroups.length
+            ? "Choose a group to view inactive members."
+            : "No groups found or WhatsApp is not connected.";
+        }
+      } catch (error) {
+        $("inactive-summary").textContent = error.message;
+        renderInactiveMembers([]);
+      }
+    }
+
+    async function loadInactiveMembers() {
+      const groupJid = $("inactive-group").value;
+      if (!groupJid) {
+        renderInactiveMembers([]);
+        $("inactive-summary").textContent = "Choose a group to view inactive members.";
+        return;
+      }
+      $("load-inactive").disabled = true;
+      $("inactive-summary").textContent = "Checking activity in the selected group…";
+      setInactiveResult("");
+      try {
+        const result = await api("/api/inactivity/members?group=" + encodeURIComponent(groupJid));
+        renderInactiveMembers(result.members || []);
+      } catch (error) {
+        $("inactive-summary").textContent = error.message;
+        renderInactiveMembers([]);
+      } finally {
+        $("load-inactive").disabled = false;
+      }
+    }
+
+    async function warnSelectedInactive() {
+      const groupJid = $("inactive-group").value;
+      const participantJids = selectedInactiveJids();
+      if (!groupJid || !participantJids.length) return;
+      $("warn-inactive").disabled = true;
+      setInactiveResult("Sending a Hindi reminder…");
+      try {
+        const result = await api("/api/inactivity/warn", {
+          method: "POST",
+          body: JSON.stringify({ groupJid, participantJids })
+        });
+        setInactiveResult("Hindi warning sent to " + result.warned + " selected member(s).", true);
+        await loadInactiveMembers();
+      } catch (error) {
+        setInactiveResult(error.message);
+      } finally {
+        updateInactiveSelection();
+      }
+    }
+
+    async function removeSelectedInactive() {
+      const groupJid = $("inactive-group").value;
+      const participantJids = selectedInactiveJids();
+      if (!groupJid || !participantJids.length) return;
+
+      const selected = inactiveMembers.filter(member => participantJids.includes(member.jid));
+      if (selected.length !== participantJids.length || selected.some(member => !member.warnedAt)) {
+        setInactiveResult("Send the Hindi warning before removing selected members.");
+        return;
+      }
+
+      const group = inactiveGroups.find(item => item.jid === groupJid);
+      const groupName = group?.subject || "this group";
+      const confirmed = window.confirm(
+        "Remove " + participantJids.length + " warned inactive member(s) from " + groupName + "? This cannot be automatically undone."
+      );
+      if (!confirmed) return;
+
+      $("remove-inactive").disabled = true;
+      $("warn-inactive").disabled = true;
+      setInactiveResult("Processing selected members…");
+      try {
+        const result = await api("/api/inactivity/remove", {
+          method: "POST",
+          body: JSON.stringify({ groupJid, participantJids })
+        });
+        const successes = (result.results || []).filter(item => item.success).length;
+        const failures = (result.results || []).length - successes;
+        setInactiveResult(
+          successes + " member(s) removed." + (failures ? " " + failures + " could not be removed; check bot admin status." : ""),
+          failures === 0
+        );
+        await loadInactiveMembers();
+      } catch (error) {
+        setInactiveResult(error.message);
+      } finally {
+        updateInactiveSelection();
+      }
     }
 
     function showLogin(message = "") {
@@ -359,6 +607,7 @@
         const result = await api("/api/status");
         localStorage.setItem("falcon-control-token", accessToken);
         showApp(result.settings);
+        loadInactiveGroups();
       } catch (error) {
         localStorage.removeItem("falcon-control-token");
         showLogin(error.message);
@@ -373,6 +622,7 @@
       try {
         const result = await api("/api/status");
         showApp(result.settings);
+        loadInactiveGroups();
       } catch (error) {
         showLogin(error.message);
       } finally {
@@ -429,11 +679,18 @@
       updatePreview();
       $("welcome-toast").textContent = "Preview reset. Press Save Message to apply it to the bot.";
     });
+    $("load-inactive").addEventListener("click", loadInactiveMembers);
+    $("inactive-group").addEventListener("change", loadInactiveMembers);
+    $("warn-inactive").addEventListener("click", warnSelectedInactive);
+    $("remove-inactive").addEventListener("click", removeSelectedInactive);
     $("antiLinkEnabled").addEventListener("change", () => saveToggle("antiLinkEnabled", $("antiLinkEnabled").checked));
     $("welcomeEnabled").addEventListener("change", () => saveToggle("welcomeEnabled", $("welcomeEnabled").checked));
 
     if (accessToken) {
-      api("/api/status").then(result => showApp(result.settings)).catch(error => showLogin(error.message));
+      api("/api/status").then(result => {
+        showApp(result.settings);
+        loadInactiveGroups();
+      }).catch(error => showLogin(error.message));
     } else {
       showLogin();
     }
