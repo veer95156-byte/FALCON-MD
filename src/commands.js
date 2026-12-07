@@ -31,6 +31,20 @@ export function matchAutoReply(message, rules = []) {
   return rule ? rule.reply : null;
 }
 
+export function getAutoReplyResult(message, settings = {}) {
+  const text = String(message ?? "").trim();
+  if (!text || settings?.features?.autoreply !== true) return null;
+
+  const matchedReply = matchAutoReply(text, settings.autoReplyRules);
+  if (matchedReply) return { reply: matchedReply, source: "rule" };
+
+  const defaultReply = settings?.autoReplyAll === true
+    ? String(settings?.autoReplyDefault ?? "").trim()
+    : "";
+
+  return defaultReply ? { reply: defaultReply, source: "default" } : null;
+}
+
 const commands = {
   menu: () => [
     "╭──────〔 FALCON MD 〕──────",
@@ -93,12 +107,16 @@ const commands = {
   autoreply: settings => {
     const rules = Array.isArray(settings?.autoReplyRules) ? settings.autoReplyRules : [];
     const state = settings?.features?.autoreply === true ? "ON" : "OFF";
+    const replyAll = settings?.autoReplyAll === true ? "ON" : "OFF";
+    const defaultReply = String(settings?.autoReplyDefault ?? "").trim() || "(not set)";
     const lines = rules.length
       ? rules.map((rule, index) => `${index + 1}. When message contains "${rule.trigger}" → "${rule.reply}"`)
-      : ["No custom rules saved yet. Add them in the Auto Reply Rules panel."];
+      : ["No custom trigger rules saved yet."];
     return [
       `Auto Reply preview is ${state}.`,
-      `Saved local rules: ${rules.length}`,
+      `Reply to every message: ${replyAll}`,
+      `Default reply: ${defaultReply}`,
+      `Saved trigger rules: ${rules.length}`,
       ...lines,
       "",
       "Browser demo only. Replies are not sent to WhatsApp."
@@ -107,12 +125,16 @@ const commands = {
 
   replytest: (settings, sampleMessage) => {
     if (!sampleMessage.trim()) {
-      return "Usage: replytest <sample message>. This tests saved rules in the browser only.";
+      return "Usage: replytest <sample message>. This tests local auto-reply settings only.";
     }
-    const reply = matchAutoReply(sampleMessage, settings?.autoReplyRules);
-    return reply
-      ? `Sample message: ${sampleMessage}\nMatched local reply: ${reply}\n\nPreview only. Nothing was sent to WhatsApp.`
-      : `No saved rule matched: ${sampleMessage}\nAdd a matching trigger in the Auto Reply Rules panel.`;
+    const result = getAutoReplyResult(sampleMessage, settings);
+    if (!result) {
+      return settings?.features?.autoreply !== true
+        ? "Auto Reply is OFF. Turn it ON in Feature Preview Switches first."
+        : `No reply is configured for: ${sampleMessage}. Turn on Reply to every message or add a trigger rule.`;
+    }
+    const source = result.source === "rule" ? "MATCHED TRIGGER REPLY" : "DEFAULT REPLY TO EVERY MESSAGE";
+    return `Sample message: ${sampleMessage}\n${source}: ${result.reply}\n\nPreview only. Nothing was sent to WhatsApp.`;
   },
 
   antilink: settings => featurePreview("antilink", settings),
