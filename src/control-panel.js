@@ -1,0 +1,116 @@
+import { createServer } from "node:http";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PAGE = path.join(ROOT, "index.html");
+
+export function createControlToken() {
+  return randomBytes(24).toString("base64url");
+}
+
+function sendJson(res, status, payload) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  });
+  res.end(JSON.stringify(payload));
+}
+
+function isAuthorized(req, token) {
+  const header = String(req.headers.authorization ?? "");
+  const supplied = Buffer.from(header.startsWith("Bearer ") ? header.slice(7) : "");
+  const expected = Buffer.from(token);
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
+async function readJsonBody(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 8192) throw new Error("Request body is too large.");
+    chunks.push(chunk);
+  }
+  const raw = Buffer.concat(chunks).toString("utf8");
+  return raw ? JSON.parse(raw) : {};
+}
+
+export async function startControlPanel({ token, getSettings, updateSettings, port = 8787 }) {
+  if (!token || typeof getSettings !== "function" || typeof updateSettings !== "function") {
+    throw new Error("Control panel requires a token and settings handlers.");
+  }
+
+  const server = createServer(async (req, res) => {
+    try {
+      const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+
+      if (req.method === "GET" && (pathname === "/" || pathname === "/index.html")) {
+        const html = await readFile(PAGE);
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer",
+          "X-Frame-Options": "DENY",
+          "Content-Security-Policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"
+        });
+        res.end(html);
+        return;
+      }
+
+      if (!pathname.startsWith("/api/")) {
+        sendJson(res, 404, { error: "Not found." });
+        return;
+      }
+
+      if (!isAuthorized(req, token)) {
+        sendJson(res, 401, { error: "Enter the current control-panel access code." });
+        return;
+      }
+
+      if (req.method === "GET" && pathname === "/api/status") {
+        sendJson(res, 200, { settings: getSettings() });
+        return;
+      }
+
+      if (req.method === "POST" && pathname === "/api/settings") {
+        const patch = await readJsonBody(req);
+        const allowed = new Set(["botEnabled", "menuEnabled", "infoEnabled", "botName", "ownerName"]);
+        const keys = Object.keys(patch);
+        if (!keys.length || keys.some(key => !allowed.has(key))) {
+          sendJson(res, 400, { error: "Unsupported setting." });
+          return;
+        }
+        for (const key of ["botEnabled", "menuEnabled", "infoEnabled"]) {
+          if (key in patch && typeof patch[key] !== "boolean") {
+            sendJson(res, 400, { error: key + " must be ON or OFF." });
+            return;
+          }
+        }
+        for (const key of ["botName", "ownerName"]) {
+          if (key in patch && (typeof patch[key] !== "string" || patch[key].length > 48)) {
+            sendJson(res, 400, { error: key + " must be text under 48 characters." });
+            return;
+          }
+        }
+        await updateSettings(patch);
+        sendJson(res, 200, { settings: getSettings(), message: "Settings saved." });
+        return;
+      }
+
+      sendJson(res, 404, { error: "Unknown API route." });
+    } catch (error) {
+      sendJson(res, 400, { error: error?.message || "Request failed." });
+    }
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "0.0.0.0", resolve);
+  });
+  return server;
+}
