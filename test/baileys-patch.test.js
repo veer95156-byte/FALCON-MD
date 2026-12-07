@@ -1,31 +1,75 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { patchBaileysLidSessionRefresh } from "../src/baileys-patch.js";
+import {
+  patchBaileysLidMappingSource,
+  patchBaileysMessagesSendSource
+} from "../src/baileys-patch.js";
 
-test("stops repeatedly force-refreshing every mapped LID session", () => {
-  const input = [
-    "if (lidResults.length > 0) {",
-    "  const lids = lidResults.map(a => a.lid);",
-    "  await assertSessions(lids, true);",
-    "}"
-  ].join("\n");
+const lidMappingFixture = [
+  "import { LRUCache } from 'lru-cache';",
+  "import { isHostedPnUser, isLidUser, isPnUser, jidDecode } from '../WABinary.js';",
+  "export class LIDMappingStore {",
+  "  constructor(keys, logger, pnToLIDFunc) {",
+  "    this.keys = keys;",
+  "    this.pnToLIDFunc = pnToLIDFunc;",
+  "    this.logger = logger;",
+  "  }",
+  "  async storeLIDPNMappings(pairs) {",
+  "    if (pairs.length === 0) return;",
+  "    const validatedPairs = [];",
+  "    if (validatedPairs.length === 0) return;",
+  "  }",
+  "  async getLIDForPN(pn) {",
+  "    return null;",
+  "  }",
+  "}"
+].join("\\n");
 
-  const result = patchBaileysLidSessionRefresh(input);
+const messagesSendFixture = [
+  "const lidResults = result.list.filter(a => !!a.lid);",
+  "if (lidResults.length > 0) {",
+  "  logger.trace('Storing LID maps from device call');",
+  "  await signalRepository.lidMapping.storeLIDPNMappings(lidResults.map(a => ({ lid: a.lid, pn: a.id })));",
+  "  try {",
+  "    const lids = lidResults.map(a => a.lid);",
+  "    if (lids.length) await assertSessions(lids, true);",
+  "  } catch (e) {",
+  "    logger.warn({ e, count: lidResults.length }, 'failed to assert sessions for newly mapped LIDs');",
+  "  }",
+  "}",
+  "const extracted = extractDeviceJids(result.list);"
+].join("\\n");
+
+test("patches LID mapping store to report only new mappings under a mutex", () => {
+  const result = patchBaileysLidMappingSource(lidMappingFixture);
   assert.equal(result.changed, true);
-  assert.match(result.source, /await assertSessions\(lids\);/);
-  assert.doesNotMatch(result.source, /await assertSessions\(lids, true\);/);
+  assert.match(result.source, /makeMutex/);
+  assert.match(result.source, /this\\.storeMutex\\.mutex/);
+  assert.match(result.source, /return Object\\.entries\\(pairMap\\)\\.map/);
 });
 
-test("is safe to run again after the patch has been applied", () => {
-  const input = "await assertSessions(lids);";
-  const result = patchBaileysLidSessionRefresh(input);
-  assert.equal(result.changed, false);
-  assert.equal(result.source, input);
+test("patches device refresh so only newly mapped LIDs are force-refreshed", () => {
+  const result = patchBaileysMessagesSendSource(messagesSendFixture);
+  assert.equal(result.changed, true);
+  assert.match(result.source, /const newLidUsers = new Set/);
+  assert.match(result.source, /assertSessions\\(newLids, true\\)/);
+  assert.match(result.source, /assertSessions\\(knownLids\\)/);
+  assert.doesNotMatch(result.source, /assertSessions\\(lids, true\\)/);
 });
 
-test("refuses to silently patch an unknown Baileys code layout", () => {
+test("both patches are idempotent", () => {
+  const lid = patchBaileysLidMappingSource(lidMappingFixture);
+  const lidAgain = patchBaileysLidMappingSource(lid.source);
+  assert.equal(lidAgain.changed, false);
+
+  const send = patchBaileysMessagesSendSource(messagesSendFixture);
+  const sendAgain = patchBaileysMessagesSendSource(send.source);
+  assert.equal(sendAgain.changed, false);
+});
+
+test("refuses to patch an unknown Baileys messages-send layout", () => {
   assert.throws(
-    () => patchBaileysLidSessionRefresh("await assertSessions(allUsers, true);"),
-    /did not match the expected 7\.1\.1 layout/
+    () => patchBaileysMessagesSendSource("const extracted = extractDeviceJids(result);"),
+    /did not match the expected 7\\.1\\.1 layout/
   );
 });
