@@ -20,6 +20,10 @@ test("only basic informational commands are public", () => {
   assert.equal(isPublicCommand("menu", "public"), true);
   assert.equal(isPublicCommand("ping", "public"), true);
   assert.equal(isPublicCommand("features", "public"), true);
+  assert.equal(isPublicCommand("welcome", "public"), true);
+  assert.equal(isPublicCommand("autoreply", "public"), true);
+  assert.equal(isPublicCommand("replytest hello", "public"), true);
+  assert.equal(isPublicCommand("owner", "public"), false);
   assert.equal(isPublicCommand("antilink on", "public"), false);
   assert.equal(isPublicCommand("mode private", "public"), false);
   assert.equal(isPublicCommand("menu", "private"), false);
