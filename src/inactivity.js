@@ -8,16 +8,19 @@ export function normalizeMemberJid(value) {
   return String(value ?? "").replace(/:\\d+@/, "@").trim().toLowerCase();
 }
 
-export function canonicalParticipantJid(participant) {
-  const candidates = [
+export function participantJidAliases(participant) {
+  return [...new Set([
     participant?.phoneNumber,
     participant?.id,
     participant?.jid,
     participant?.lid
   ]
     .filter(value => typeof value === "string" && value.includes("@"))
-    .map(normalizeMemberJid);
+    .map(normalizeMemberJid))];
+}
 
+export function canonicalParticipantJid(participant) {
+  const candidates = participantJidAliases(participant);
   return candidates.find(value => value.endsWith("@s.whatsapp.net")) ||
     candidates.find(value => value.endsWith("@lid")) ||
     candidates[0] ||
@@ -69,13 +72,19 @@ export class InactivityTracker {
     group.subject = metadata.subject || group.subject || groupJid;
 
     for (const participant of metadata.participants || []) {
-      const jid = canonicalParticipantJid(participant);
-      if (!jid || group.members[jid]) continue;
-      group.members[jid] = {
-        lastActiveAt: now,
-        firstTrackedAt: now,
-        displayName: participant.notify || participant.name || participant.verifiedName || ""
-      };
+      const aliases = participantJidAliases(participant);
+      if (!aliases.length) continue;
+      const existingRecords = aliases.map(jid => group.members[jid]).filter(Boolean);
+      const record = existingRecords.length
+        ? existingRecords.reduce((latest, item) =>
+            Number(item.lastActiveAt || 0) > Number(latest.lastActiveAt || 0) ? item : latest
+          )
+        : {
+            lastActiveAt: now,
+            firstTrackedAt: now,
+            displayName: participant.notify || participant.name || participant.verifiedName || ""
+          };
+      for (const jid of aliases) group.members[jid] = { ...record };
     }
 
     await this.save();
@@ -103,15 +112,16 @@ export class InactivityTracker {
         };
         group.subject = metadata.subject || group.subject || groupJid;
         for (const participant of metadata.participants || []) {
-          const jid = canonicalParticipantJid(participant);
-          if (!jid) continue;
-          const existing = group.members[jid] || {};
-          group.members[jid] = {
+          const aliases = participantJidAliases(participant);
+          if (!aliases.length) continue;
+          const existing = aliases.map(jid => group.members[jid]).find(Boolean) || {};
+          const record = {
             ...existing,
             lastActiveAt: now,
             firstTrackedAt: existing.firstTrackedAt || now,
             displayName: existing.displayName || participant.notify || participant.name || ""
           };
+          for (const jid of aliases) group.members[jid] = { ...record };
         }
       }
     }
@@ -132,22 +142,24 @@ export class InactivityTracker {
     await this.load();
     const jid = normalizeMemberJid(groupJid);
     if (!jid.endsWith("@g.us")) return;
-    const candidates = (senderIds || [])
+    const candidates = [...new Set((senderIds || [])
       .filter(value => typeof value === "string" && value.includes("@"))
-      .map(normalizeMemberJid);
-    const memberJid = candidates.find(value => value.endsWith("@s.whatsapp.net")) ||
-      candidates.find(value => value.endsWith("@lid"));
-    if (!memberJid) return;
+      .map(normalizeMemberJid))];
+    const memberJids = candidates.filter(value =>
+      value.endsWith("@s.whatsapp.net") || value.endsWith("@lid")
+    );
+    if (!memberJids.length) return;
 
     const group = this.data.groups[jid] ||= { subject: jid, members: {} };
     const now = this.now();
-    const existing = group.members[memberJid] || {};
-    group.members[memberJid] = {
+    const existing = memberJids.map(memberJid => group.members[memberJid]).find(Boolean) || {};
+    const record = {
       ...existing,
       lastActiveAt: now,
       firstTrackedAt: existing.firstTrackedAt || now,
       displayName: pushName || existing.displayName || ""
     };
+    for (const memberJid of memberJids) group.members[memberJid] = { ...record };
     await this.save();
   }
 
@@ -161,21 +173,21 @@ export class InactivityTracker {
     if (update.action === "add") {
       for (const value of update.participants || []) {
         const participant = typeof value === "string" ? { id: value } : value;
-        const jid = canonicalParticipantJid(participant);
-        if (!jid) continue;
-        group.members[jid] = {
+        const aliases = participantJidAliases(participant);
+        if (!aliases.length) continue;
+        const record = {
           lastActiveAt: now,
           firstTrackedAt: now,
           displayName: participant.notify || participant.name || ""
         };
+        for (const jid of aliases) group.members[jid] = { ...record };
       }
     }
 
     if (update.action === "remove" || update.action === "leave") {
       for (const value of update.participants || []) {
         const participant = typeof value === "string" ? { id: value } : value;
-        const jid = canonicalParticipantJid(participant);
-        if (jid) delete group.members[jid];
+        for (const jid of participantJidAliases(participant)) delete group.members[jid];
       }
     }
 
@@ -193,11 +205,20 @@ export class InactivityTracker {
     for (const participant of metadata.participants || []) {
       if (participant.admin === "admin" || participant.admin === "superadmin" ||
           participant.isAdmin === true || participant.isSuperAdmin === true) continue;
+      const roleVerified = participant.admin === null ||
+        typeof participant.admin === "string" ||
+        typeof participant.isAdmin === "boolean" ||
+        typeof participant.isSuperAdmin === "boolean";
+      if (!roleVerified) continue;
 
+      const aliases = participantJidAliases(participant);
       const jid = canonicalParticipantJid(participant);
-      if (!jid || excluded.has(jid)) continue;
-      const record = group.members[jid];
-      if (!record) continue;
+      if (!jid || aliases.some(alias => excluded.has(alias))) continue;
+      const records = aliases.map(alias => group.members[alias]).filter(Boolean);
+      if (!records.length) continue;
+      const record = records.reduce((latest, item) =>
+        Number(item.lastActiveAt || 0) > Number(latest.lastActiveAt || 0) ? item : latest
+      );
       const inactiveMs = now - Number(record.lastActiveAt || now);
       if (inactiveMs < INACTIVE_AFTER_MS) continue;
 
