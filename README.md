@@ -26,9 +26,11 @@ Requires Node.js 20 or newer.
 
 4. Use **Owner & Bot Settings** to change the display name, owner name, welcome template, and six local feature preview switches. Click **Save Settings** to store these values in the current browser's local storage.
 
-5. In **Custom Auto Reply Rules**, enter a trigger phrase and reply text, then click **Add Rule**. Rules save in this browser. Add up to 20. Matching is case-insensitive and checks whether a sample message contains the trigger phrase. Use **Test a Sample Message** to preview the first matching reply.
+5. In **Custom Auto Reply Rules**, enter a trigger phrase and reply text, then click **Add Rule**. Rules save in this browser. Add up to 20. Matching is case-insensitive and checks whether a sample message contains the trigger phrase.
 
-6. Test `menu`, `ping`, `botname`, `owner`, `about`, `welcome`, `features`, `autoreply`, and `replytest` without a prefix.
+6. To use the same reply for messages that do not match a trigger, enable **Reply to every incoming message**, edit the **Default reply for all other messages**, and click **Save Default Reply**. Trigger-specific rules take priority over the default. The Auto Reply feature switch must also be ON.
+
+7. Test with the **Test a Sample Message** field, or run `replytest <sample message>` in the command terminal.
 
 Stop the server with `Ctrl+C` in the terminal.
 
@@ -39,6 +41,7 @@ Stop the server with `Ctrl+C` in the terminal.
 - Welcome template: supports `{name}` and `{group}` placeholders in the dashboard preview and `welcome` command response.
 - Feature switches: locally preview Group Welcome, Anti-Link, Admin Commands, Sticker Tools, AI Chat, and Auto Reply as ON/OFF.
 - Auto Reply rules: each rule consists of a trigger word/phrase and reply text. Up to 20 rules are stored locally. Duplicate triggers update the existing rule.
+- Reply to every message: if enabled, messages that do not match a specific trigger use the saved default reply. A matching trigger rule takes priority.
 
 These values stay in the current browser's local storage. They are not uploaded to GitHub and are not sent to WhatsApp. Clearing browser site data may remove them. Switching a feature ON only changes its local preview state; it does not make a live bot action happen.
 
@@ -64,8 +67,8 @@ npm start -- replytest hello
 | `about` | Shows the configured bot display name and demo status |
 | `welcome` | Previews the saved welcome message template and local ON/OFF state |
 | `features` | Lists all six local feature preview switches |
-| `autoreply` | Lists saved browser-local Auto Reply rules and status |
-| `replytest <sample message>` | Tests a sample message against the local rules |
+| `autoreply` | Lists saved browser-local Auto Reply rules, reply-all setting and default response |
+| `replytest <sample message>` | Tests a sample message against trigger rules and the default reply |
 | `antilink`, `admin`, `sticker`, `aichat` | Shows each local preview switch state |
 
 Commands are prefix-free: enter `menu`, not `.menu`.
