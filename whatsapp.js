@@ -221,9 +221,24 @@ async function moderateGroupLink(sock, message) {
   );
 
   if (!sender) {
-    console.warn("[FALCON] Link detected, but sender identity could not be matched to a group member.");
+    const idKinds = senderIds.map(value =>
+      value.endsWith("@lid") ? "LID" :
+      value.endsWith("@s.whatsapp.net") ? "phone JID" : "other JID"
+    );
+    console.warn(
+      "[FALCON] Link detected, but sender was not matched in the group roster. " +
+      "Sender ID types: " + [...new Set(idKinds)].join(", ") +
+      "; group addressing mode: " + (metadata.addressingMode || "unknown") +
+      ". Message left untouched to avoid deleting an admin's message."
+    );
     return false;
   }
+
+  const senderRole = participantIsAdmin(sender) ? "admin" : "normal member";
+  console.log(
+    "[FALCON] Link sender matched as " + senderRole +
+    "; group addressing mode: " + (metadata.addressingMode || "unknown") + "."
+  );
 
   if (participantIsAdmin(sender)) {
     console.log("[FALCON] Link was sent by a group admin; admins are exempt.");
@@ -255,11 +270,7 @@ async function moderateGroupLink(sock, message) {
 
   const mentionJid = getMentionJid(sender, senderIds);
 
-  const deleteKeys = await buildGroupDeleteKeys(
-    message.key,
-    metadata,
-    sock.signalRepository?.lidMapping
-  );
+  const deleteKeys = buildGroupDeleteKeys(message.key);
   let deleted = false;
   let deleteError = null;
 
@@ -272,15 +283,14 @@ async function moderateGroupLink(sock, message) {
       console.log(
         "[FALCON] Removed a non-admin link message from " +
         (metadata.subject || jid) +
-        " (address mode: " + (metadata.addressingMode || "message-key") +
-        ", key variant: " + (index + 1) + ")."
+        " (original WhatsApp message key)."
       );
       break;
     } catch (error) {
       deleteError = error;
       console.warn(
         "[FALCON] Link deletion attempt " + (index + 1) +
-        " did not succeed; trying the next available participant ID:",
+        " did not succeed:",
         error?.message ?? error
       );
     }
