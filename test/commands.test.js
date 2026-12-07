@@ -18,10 +18,29 @@ test("help explains prefix-free command use", () => {
   assert.match(handleMessage("help"), /without a dot/i);
 });
 
-test("feature placeholders do not claim to be connected", () => {
-  for (const command of ["welcome", "antilink", "admin", "sticker", "aichat", "autoreply"]) {
+test("unavailable features are clearly marked as disconnected", () => {
+  for (const command of ["antilink", "admin", "sticker", "aichat", "autoreply"]) {
     assert.match(handleMessage(command), /not connected yet/i);
   }
+  assert.match(handleMessage("welcome"), /not connected/i);
+  assert.match(handleMessage("welcome"), /not sent to WhatsApp/i);
+});
+
+test("owner command uses the local owner setting", () => {
+  assert.match(handleMessage("owner", { ownerName: "Demo Owner" }), /Demo Owner/);
+  assert.match(handleMessage("owner"), /not configured/i);
+});
+
+test("about command uses the configured bot display name", () => {
+  assert.match(handleMessage("about", { botName: "Falcon Test" }), /Falcon Test/);
+});
+
+test("welcome command previews a configured template without sending it", () => {
+  const result = handleMessage("welcome", {
+    welcomeMessage: "Welcome {name} to {group}!"
+  });
+  assert.match(result, /Welcome \{name\} to \{group\}!/);
+  assert.match(result, /not sent to WhatsApp/i);
 });
 
 test("unknown and empty messages do not produce a command response", () => {
