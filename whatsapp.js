@@ -96,7 +96,7 @@ async function connectToWhatsApp() {
       }
 
       // No prefix is required: users can type "menu", "ping", etc.
-      const commandName = text.trim().split(/\\s+/)[0].toLowerCase();
+      const commandName = text.trim().split(" ")[0].toLowerCase();
       const reply = handleMessage(text, settings);
       if (!reply) {
         console.log(`[WhatsApp] Text received; no matching command: ${commandName}`);
