@@ -13,6 +13,8 @@ test("mode parser accepts private/public/status requests and extra spaces", () =
   assert.equal(parseModeCommand("botmode status"), "status");
   assert.equal(parseModeCommand("privacy public"), "public");
   assert.equal(parseModeCommand("  mode   status  "), "status");
+  assert.equal(parseModeCommand("ms"), "status");
+  assert.equal(parseModeCommand("mp"), "private");
   assert.equal(parseModeCommand("mode admin"), null);
   assert.equal(parseModeCommand("hello"), null);
 });
