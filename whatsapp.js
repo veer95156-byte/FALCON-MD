@@ -12,8 +12,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { loadOrCreateControlToken, startControlPanel } from "./src/control-panel.js";
 
 const PAIRING_MODE = process.argv.includes("--pair");
-const AUTH_DIR = PAIRING_MODE ? ".whatsapp-session-pairing" : ".whatsapp-session";
-const DATA_DIR = ".falcon-data";
+const AUTH_DIR = process.env.WHATSAPP_AUTH_DIR ||
+  (PAIRING_MODE ? ".whatsapp-session-pairing" : ".whatsapp-session");
+const DATA_DIR = process.env.FALCON_DATA_DIR || ".falcon-data";
 const CONTROL_SETTINGS_FILE = path.join(DATA_DIR, "control-settings.json");
 
 const settings = {
@@ -208,24 +209,31 @@ async function connectToWhatsApp() {
     if (qr) {
       if (PAIRING_MODE && !state.creds.registered && !pairingCodeRequested) {
         pairingCodeRequested = true;
-        const rl = createInterface({ input: process.stdin, output: process.stdout });
+        let rl = null;
         try {
           console.log("\\nPAIRING CODE MODE — QR is disabled.");
-          const phoneNumber = (await rl.question(
-            "Enter your WhatsApp number with country code, digits only (India: 91 followed by your number): "
-          )).trim();
+          let phoneNumber = process.env.WHATSAPP_PAIRING_NUMBER?.trim() || "";
+          if (!phoneNumber && process.stdin.isTTY) {
+            rl = createInterface({ input: process.stdin, output: process.stdout });
+            phoneNumber = (await rl.question(
+              "Enter your WhatsApp number with country code, digits only (India: 91 followed by your number): "
+            )).trim();
+          }
+          if (!phoneNumber) {
+            throw new Error("For server setup, add WHATSAPP_PAIRING_NUMBER (country code + digits) in the hosting service environment, then restart.");
+          }
           if (!/^[1-9][0-9]{7,14}$/.test(phoneNumber)) {
             throw new Error("Enter 8–15 digits with country code. Do not use +, spaces, or dashes.");
           }
           const code = await sock.requestPairingCode(phoneNumber);
           console.log("\\nYour WhatsApp pairing code: " + code);
           console.log("On your phone: WhatsApp > Linked devices > Link a device > Link with phone number instead.");
-          console.log("Enter the code on your phone. Never share it with anyone.");
+          console.log("Enter the code on your own phone. Never share it with anyone.");
         } catch (error) {
           pairingCodeRequested = false;
           console.error("[FALCON] Could not generate pairing code:", error?.message ?? error);
         } finally {
-          rl.close();
+          rl?.close();
         }
       } else if (!PAIRING_MODE) {
         console.log("\\nScan this QR using WhatsApp > Linked devices > Link a device:\\n");
@@ -314,7 +322,7 @@ if (isMainFile) {
       else throw error;
     }
     const token = await loadOrCreateControlToken(tokenFile);
-    const port = Number(process.env.CONTROL_PANEL_PORT || 8787);
+    const port = Number(process.env.PORT || process.env.CONTROL_PANEL_PORT || 8787);
     await startControlPanel({
       token,
       port,
@@ -322,7 +330,9 @@ if (isMainFile) {
       updateSettings: updateControlSettings
     });
     console.log("\\n🌐 FALCON MD Control Panel: port " + port);
-    console.log("Open Codespaces Ports tab and forward port " + port + ".");
+    console.log(process.env.RENDER_EXTERNAL_URL
+      ? "🌐 Dashboard URL: " + process.env.RENDER_EXTERNAL_URL
+      : "Open Codespaces Ports tab and forward port " + port + ".");
     if (firstDashboardSetup) {
       console.log("First-time Chrome dashboard code (keep private): " + token);
     } else {
