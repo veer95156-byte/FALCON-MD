@@ -22,6 +22,7 @@ const settings = {
   botName: process.env.BOT_NAME?.trim() || "FALCON MD",
   ownerName: process.env.OWNER_NAME?.trim() || "",
   whatsappRuntime: true,
+  botMode: "PRIVATE",
   features: {}
 };
 
@@ -56,11 +57,13 @@ async function loadBotSettings() {
     const raw = await readFile(BOT_SETTINGS_FILE, "utf8");
     const parsed = JSON.parse(raw);
     botMode = parsed?.mode === "public" ? "public" : "private";
+    settings.botMode = botMode.toUpperCase();
   } catch (error) {
     if (error.code !== "ENOENT") {
       console.error("[FALCON] Could not read bot settings:", error.message);
     }
     botMode = "private";
+    settings.botMode = "PRIVATE";
   }
 }
 
@@ -192,6 +195,7 @@ async function handleOwnerCommand(sock, jid, text) {
     }
 
     botMode = requestedMode;
+    settings.botMode = botMode.toUpperCase();
     await saveBotSettings();
     const detail = botMode === "private"
       ? "Only your linked WhatsApp account can use bot commands."
