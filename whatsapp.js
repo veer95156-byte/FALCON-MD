@@ -449,20 +449,28 @@ async function connectToWhatsApp(dashboardInfo = null) {
     if (event.type !== "notify") return;
     for (const message of event.messages ?? []) {
       if (message.key?.fromMe === true) continue;
-      try {
-        const groupJid = message.key?.remoteJid;
-        const senderIds = [
-          message.key?.participantAlt,
-          message.key?.participant,
-          message.participantAlt,
-          message.participant
-        ].filter(value => typeof value === "string" && value.includes("@"));
-        if (groupJid?.endsWith("@g.us") && inactivityTracker && senderIds.length) {
+
+      const groupJid = message.key?.remoteJid;
+      const senderIds = [
+        message.key?.participantAlt,
+        message.key?.participant,
+        message.participantAlt,
+        message.participant
+      ].filter(value => typeof value === "string" && value.includes("@"));
+
+      // Activity tracking must never block group moderation if its file write fails.
+      if (groupJid?.endsWith("@g.us") && inactivityTracker && senderIds.length) {
+        try {
           await inactivityTracker.recordMessage(groupJid, senderIds, message.pushName || "");
+        } catch (error) {
+          console.error("[FALCON] Inactivity tracking failed; Anti-Link will still run:", error?.message ?? error);
         }
+      }
+
+      try {
         await moderateGroupLink(sock, message);
       } catch (error) {
-        console.error("[FALCON] Group message handler error:", error?.message ?? error);
+        console.error("[FALCON] Anti-Link handler error:", error?.message ?? error);
       }
     }
   });
