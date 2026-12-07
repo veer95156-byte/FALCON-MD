@@ -1,7 +1,7 @@
 // Access policy for the FALCON MD WhatsApp runtime.
 // Public command access is deliberately disabled.
 export function parseModeCommand(input) {
-  const parts = String(input ?? "").trim().toLowerCase().split(/\\s+/).filter(Boolean);
+  const parts = String(input ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!parts.length || !["mode", "botmode", "privacy"].includes(parts[0]) || parts.length > 2) return null;
   const action = parts[1] || "status";
   return ["private", "public", "status"].includes(action) ? action : null;
