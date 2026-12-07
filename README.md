@@ -4,7 +4,7 @@ A prefix-free command-system prototype and browser console for a FALCON MD style
 
 ## Current status
 
-This project includes a local command demo and a browser-based console. **It is not connected to WhatsApp**, does not read or send WhatsApp messages, and does not perform group moderation.
+This project includes a local command demo, a browser dashboard, and browser-local settings. **It is not connected to WhatsApp**, does not read or send WhatsApp messages, and does not perform group moderation.
 
 ## Browser demo in GitHub Codespaces
 
@@ -24,9 +24,19 @@ Requires Node.js 20 or newer.
 
 3. Open the **Ports** tab in Codespaces. If port `8000` appears, click **Open in Browser**. If it does not appear, use **Forward a Port**, enter `8000`, then open the forwarded port.
 
-4. In the browser console, type `menu`, `ping`, or `help` without a prefix.
+4. In the browser dashboard, use **Owner & Bot Settings** to change the display name, owner name, and welcome template. Click **Save Settings** to store these values in the current browser's local storage.
+
+5. Test `menu`, `ping`, `owner`, `about`, and `welcome` without a prefix.
 
 Stop the server with `Ctrl+C` in the terminal.
+
+## Local settings
+
+- Bot display name: updates the dashboard heading and `about` response.
+- Owner name: used by the `owner` command.
+- Welcome template: supports `{name}` and `{group}` placeholders in the dashboard preview and `welcome` command response.
+
+These values stay in the current browser's local storage. They are not uploaded to GitHub and are not sent to WhatsApp. Clearing browser site data may remove them.
 
 ## Test the command handlers
 
@@ -40,12 +50,13 @@ npm start -- ping
 
 | Command | Demo response |
 |---|---|
-| `menu` | Displays the FALCON MD menu |
+| `menu` | Displays the FALCON MD command menu |
 | `help` | Shows command usage |
 | `ping` | Returns a Pong response |
-| `owner` | Shows owner setup status |
-| `about` | Shows project status |
-| `welcome`, `antilink`, `sticker`, `admin`, `aichat`, `autoreply` | Clearly marked as not connected yet |
+| `owner` | Shows the locally configured owner name |
+| `about` | Shows the configured bot display name |
+| `welcome` | Previews the saved welcome message template |
+| `antilink`, `sticker`, `admin`, `aichat`, `autoreply` | Clearly marked as not connected yet |
 
 Commands are prefix-free: enter `menu`, not `.menu`.
 
