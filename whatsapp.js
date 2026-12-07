@@ -501,6 +501,28 @@ async function connectToWhatsApp(dashboardInfo = null) {
       if (message.key?.fromMe === true) continue;
 
       const groupJid = message.key?.remoteJid;
+
+      // Baileys may emit a ciphertext stub when it cannot decrypt a group
+      // message. Such a message has no readable text, so Anti-Link cannot
+      // inspect or moderate it. Log the exact decryption reason instead of
+      // silently treating it as a message without a link.
+      if (
+        groupJid?.endsWith("@g.us") &&
+        !message.message &&
+        (message.messageStubType != null ||
+          (Array.isArray(message.messageStubParameters) && message.messageStubParameters.length > 0))
+      ) {
+        const reason = Array.isArray(message.messageStubParameters)
+          ? message.messageStubParameters.map(value => String(value)).join(" | ")
+          : "No decryption details were supplied by WhatsApp.";
+        console.error(
+          "[FALCON] Anti-Link skipped an unreadable encrypted group message. " +
+          "Baileys stub type: " + String(message.messageStubType ?? "unknown") +
+          ". Reason: " + reason
+        );
+        continue;
+      }
+
       const senderIds = [
         message.key?.participantAlt,
         message.key?.participant,
