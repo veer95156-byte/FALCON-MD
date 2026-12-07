@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: falcon-md
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    numInstances: 1
+    buildCommand: npm install
+    startCommand: npm run whatsapp:pair
+    autoDeployTrigger: off
+    healthCheckPath: /
+    disk:
+      name: falcon-md-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: FALCON_DATA_DIR
+        value: /var/data/.falcon-data
+      - key: WHATSAPP_AUTH_DIR
+        value: /var/data/.whatsapp-session-pairing
+      - key: WHATSAPP_PAIRING_NUMBER
+        sync: false
