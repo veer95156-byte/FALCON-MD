@@ -12,6 +12,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { loadOrCreateControlToken, startControlPanel } from "./src/control-panel.js";
 import { InactivityTracker, normalizeMemberJid } from "./src/inactivity.js";
 import { extractMessageText, containsLink } from "./src/anti-link.js";
+import { findParticipantByJids } from "./src/jid.js";
 
 const PAIRING_MODE = process.argv.includes("--pair");
 const AUTH_DIR = process.env.WHATSAPP_AUTH_DIR ||
@@ -213,8 +214,10 @@ async function moderateGroupLink(sock, message) {
     return false;
   }
 
-  const sender = metadata.participants?.find(participant =>
-    senderIds.some(senderId => participantMatches(participant, senderId))
+  const sender = await findParticipantByJids(
+    metadata.participants || [],
+    senderIds,
+    sock.signalRepository?.lidMapping
   );
 
   if (!sender) {
@@ -227,9 +230,17 @@ async function moderateGroupLink(sock, message) {
     return false;
   }
 
-  const botIds = [sock.user?.id, sock.user?.lid, sock.user?.phoneNumber, sock.user?.jid].filter(Boolean);
-  const botParticipant = metadata.participants?.find(participant =>
-    botIds.some(botId => participantMatches(participant, botId))
+  const botIds = [
+    sock.user?.id,
+    sock.user?.lid,
+    sock.user?.phoneNumber,
+    sock.user?.jid,
+    getOwnWhatsAppJid(sock)
+  ].filter(Boolean);
+  const botParticipant = await findParticipantByJids(
+    metadata.participants || [],
+    botIds,
+    sock.signalRepository?.lidMapping
   );
 
   if (!botParticipant) {
