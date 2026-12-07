@@ -10,6 +10,7 @@ import { createInterface } from "node:readline/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleMessage } from "./src/commands.js";
+import { createControlToken, startControlPanel } from "./src/control-panel.js";
 import { parseModeCommand, isOwnerChat } from "./src/access.js";
 
 const PAIRING_MODE = process.argv.includes("--pair");
@@ -21,6 +22,9 @@ const settings = {
   ownerName: process.env.OWNER_NAME?.trim() || "",
   whatsappRuntime: true,
   botMode: BOT_MODE,
+  botEnabled: true,
+  menuEnabled: true,
+  infoEnabled: true,
   features: {}
 };
 
@@ -37,6 +41,16 @@ const PREVIEW_ONLY_COMMANDS = new Set([
 
 let reconnectTimer = null;
 let stopping = false;
+let whatsappConnected = false;
+
+const MENU_COMMANDS = new Set([
+  "menu", "hi", "hii", "hey", "hello", "start", "mainmenu",
+  "groupmenu", "toolsmenu", "ownermenu", "m", "g", "t", "o"
+]);
+const INFO_COMMANDS = new Set([
+  "help", "ping", "about", "botname", "owner", "features", "safety",
+  "h", "p", "a", "bn", "ow", "f", "s"
+]);
 
 function extractText(message = {}) {
   const content =
@@ -59,6 +73,8 @@ async function sendText(sock, jid, text) {
 }
 
 async function handleOwnerCommand(sock, jid, text) {
+  if (!settings.botEnabled) return false;
+
   const requestedMode = parseModeCommand(text);
   if (requestedMode) {
     if (requestedMode === "public") {
@@ -75,6 +91,8 @@ async function handleOwnerCommand(sock, jid, text) {
   }
 
   const command = text.trim().split(/\s+/)[0]?.toLowerCase();
+  if (MENU_COMMANDS.has(command) && !settings.menuEnabled) return false;
+  if (INFO_COMMANDS.has(command) && !settings.infoEnabled) return false;
   if (!LIVE_COMMANDS.has(command)) {
     if (PREVIEW_ONLY_COMMANDS.has(command)) {
       await sendText(sock, jid,
@@ -90,6 +108,53 @@ async function handleOwnerCommand(sock, jid, text) {
   await sendText(sock, jid, reply);
   console.log("[FALCON] Owner command handled: " + command);
   return true;
+}
+
+const CONTROL_SETTINGS_FILE = path.join(".falcon-data", "control-settings.json");
+
+function getControlSettings() {
+  return {
+    connected: whatsappConnected,
+    mode: "PRIVATE",
+    botEnabled: settings.botEnabled,
+    menuEnabled: settings.menuEnabled,
+    infoEnabled: settings.infoEnabled,
+    botName: settings.botName,
+    ownerName: settings.ownerName
+  };
+}
+
+async function loadControlSettings() {
+  const { mkdir, readFile } = await import("node:fs/promises");
+  await mkdir(".falcon-data", { recursive: true });
+  try {
+    const saved = JSON.parse(await readFile(CONTROL_SETTINGS_FILE, "utf8"));
+    settings.botEnabled = saved.botEnabled !== false;
+    settings.menuEnabled = saved.menuEnabled !== false;
+    settings.infoEnabled = saved.infoEnabled !== false;
+    if (typeof saved.botName === "string") settings.botName = saved.botName.slice(0, 48);
+    if (typeof saved.ownerName === "string") settings.ownerName = saved.ownerName.slice(0, 48);
+  } catch (error) {
+    if (error.code !== "ENOENT") console.error("[FALCON] Could not read control settings:", error.message);
+  }
+}
+
+async function updateControlSettings(patch) {
+  for (const key of ["botEnabled", "menuEnabled", "infoEnabled"]) {
+    if (key in patch) settings[key] = patch[key];
+  }
+  for (const key of ["botName", "ownerName"]) {
+    if (key in patch) settings[key] = patch[key].trim().slice(0, 48);
+  }
+  const { mkdir, writeFile } = await import("node:fs/promises");
+  await mkdir(".falcon-data", { recursive: true });
+  await writeFile(CONTROL_SETTINGS_FILE, JSON.stringify({
+    botEnabled: settings.botEnabled,
+    menuEnabled: settings.menuEnabled,
+    infoEnabled: settings.infoEnabled,
+    botName: settings.botName,
+    ownerName: settings.ownerName
+  }, null, 2), { mode: 0o600 });
 }
 
 async function connectToWhatsApp() {
@@ -137,10 +202,13 @@ async function connectToWhatsApp() {
     }
 
     if (connection === "open") {
+      whatsappConnected = true;
       console.log("✅ FALCON MD connected to WhatsApp.");
       console.log("Mode: PRIVATE only. Commands from other accounts are ignored.");
       console.log("Automatic replies, public mode, Anti-Link deletion, group actions, and bulk messaging are disabled.");
     }
+
+    if (connection === "close") whatsappConnected = false;
 
     if (connection === "close" && !stopping) {
       const statusCode = lastDisconnect?.error?.output?.statusCode;
@@ -204,7 +272,21 @@ const isMainFile =
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMainFile) {
-  connectToWhatsApp().catch(error => {
+  Promise.resolve().then(async () => {
+    await loadControlSettings();
+    const token = createControlToken();
+    const port = Number(process.env.CONTROL_PANEL_PORT || 8787);
+    await startControlPanel({
+      token,
+      port,
+      getSettings: getControlSettings,
+      updateSettings: updateControlSettings
+    });
+    console.log("\n🌐 FALCON MD Control Panel: port " + port);
+    console.log("Open Codespaces Ports tab and forward port " + port + ".");
+    console.log("PRIVATE dashboard access code (keep secret): " + token + "\n");
+    await connectToWhatsApp();
+  }).catch(error => {
     console.error("FALCON MD could not start:", error);
     process.exitCode = 1;
   });
