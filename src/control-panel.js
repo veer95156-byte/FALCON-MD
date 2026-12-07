@@ -66,14 +66,24 @@ async function readJsonBody(req) {
   return raw ? JSON.parse(raw) : {};
 }
 
-export async function startControlPanel({ token, getSettings, updateSettings, port = 8787 }) {
+export async function startControlPanel({
+  token,
+  getSettings,
+  updateSettings,
+  getInactiveGroups,
+  getInactiveMembers,
+  warnInactiveMembers,
+  removeInactiveMembers,
+  port = 8787
+}) {
   if (!token || typeof getSettings !== "function" || typeof updateSettings !== "function") {
     throw new Error("Control panel requires a token and settings handlers.");
   }
 
   const server = createServer(async (req, res) => {
     try {
-      const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+      const requestUrl = new URL(req.url ?? "/", "http://127.0.0.1");
+      const pathname = requestUrl.pathname;
 
       if (req.method === "GET" && (pathname === "/" || pathname === "/index.html")) {
         const html = await readFile(PAGE);
@@ -101,6 +111,54 @@ export async function startControlPanel({ token, getSettings, updateSettings, po
 
       if (req.method === "GET" && pathname === "/api/status") {
         sendJson(res, 200, { settings: getSettings() });
+        return;
+      }
+
+      if (req.method === "GET" && pathname === "/api/inactivity/groups") {
+        if (typeof getInactiveGroups !== "function") {
+          sendJson(res, 503, { error: "Inactive-member tracking is not available." });
+          return;
+        }
+        sendJson(res, 200, { groups: await getInactiveGroups() });
+        return;
+      }
+
+      if (req.method === "GET" && pathname === "/api/inactivity/members") {
+        if (typeof getInactiveMembers !== "function") {
+          sendJson(res, 503, { error: "Inactive-member tracking is not available." });
+          return;
+        }
+        const groupJid = requestUrl.searchParams.get("group") || "";
+        if (!groupJid.endsWith("@g.us")) {
+          sendJson(res, 400, { error: "Select a valid group." });
+          return;
+        }
+        sendJson(res, 200, { members: await getInactiveMembers(groupJid) });
+        return;
+      }
+
+      if (req.method === "POST" && (
+        pathname === "/api/inactivity/warn" ||
+        pathname === "/api/inactivity/remove"
+      )) {
+        const handler = pathname.endsWith("/warn") ? warnInactiveMembers : removeInactiveMembers;
+        if (typeof handler !== "function") {
+          sendJson(res, 503, { error: "Inactive-member management is not available." });
+          return;
+        }
+        const body = await readJsonBody(req);
+        const groupJid = typeof body.groupJid === "string" ? body.groupJid : "";
+        const participantJids = body.participantJids;
+        if (!groupJid.endsWith("@g.us") ||
+            !Array.isArray(participantJids) ||
+            participantJids.length < 1 ||
+            participantJids.length > 10 ||
+            participantJids.some(jid => typeof jid !== "string" || !jid.includes("@"))) {
+          sendJson(res, 400, { error: "Select a valid group and between 1 and 10 members." });
+          return;
+        }
+        const result = await handler(groupJid, [...new Set(participantJids)]);
+        sendJson(res, 200, result);
         return;
       }
 
