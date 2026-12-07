@@ -1,5 +1,4 @@
-// Prefix-free command handlers for the local FALCON MD demo.
-// These handlers are not connected to WhatsApp message events.
+// Prefix-free command handlers shared by the local demo and WhatsApp runtime.
 
 const featureLabels = {
   welcome: "Group Welcome",
@@ -46,7 +45,7 @@ export function getAutoReplyResult(message, settings = {}) {
 }
 
 const commands = {
-  menu: () => [
+  menu: settings => [
     "╭──────〔 FALCON MD 〕──────",
     "│ menu       - Show this menu",
     "│ help       - Command help",
@@ -66,25 +65,29 @@ const commands = {
     "│ replytest  - Test a sample message against rules",
     "╰───────────────────────────",
     "",
-    "Demo only: WhatsApp connection is not configured."
+    settings?.whatsappRuntime === true ? "WhatsApp connected. Type a command without a prefix." : "Demo only: WhatsApp connection is not configured."
   ].join("\n"),
 
   help: () =>
     "Type a command by itself, without a dot. Try: menu, ping, botname, owner, about, features, autoreply, or replytest hello.",
 
-  ping: () => "Pong! FALCON MD command demo is running.",
+  ping: settings => settings?.whatsappRuntime === true ? "Pong! FALCON MD is connected to WhatsApp." : "Pong! FALCON MD command demo is running.",
 
   botname: settings =>
-    `Bot name: ${settings?.botName?.trim() || "FALCON MD"} (browser-local setting only).`,
+    `Bot name: ${settings?.botName?.trim() || "FALCON MD"} (${settings?.whatsappRuntime === true ? "server setting" : "browser-local setting only"}).`,
 
   owner: settings =>
     settings?.ownerName?.trim()
-      ? `Owner: ${settings.ownerName.trim()} (browser-local setting only).`
-      : "Owner information is not configured. Add it in Owner & Bot Settings.",
+      ? `Owner: ${settings.ownerName.trim()} (${settings?.whatsappRuntime === true ? "server setting" : "browser-local setting only"}).`
+      : settings?.whatsappRuntime === true
+        ? "Owner name is not configured. Set OWNER_NAME before starting the WhatsApp bot."
+        : "Owner information is not configured. Add it in Owner & Bot Settings.",
 
   about: settings => {
     const name = settings?.botName?.trim() || "FALCON MD";
-    return `${name} is currently a local command-system prototype. It is not connected to WhatsApp.`;
+    return settings?.whatsappRuntime === true
+      ? `${name} is running as a WhatsApp-linked command bot. Only recognized commands receive replies.`
+      : `${name} is currently a local command-system prototype. It is not connected to WhatsApp.`;
   },
 
   features: settings => [
