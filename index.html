@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071b18">
+  <title>FALCON MD — Command Demo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #071310;
+      --panel: #0d211c;
+      --panel-2: #102a23;
+      --line: rgba(160, 205, 180, .16);
+      --text: #ecf7ef;
+      --muted: #9ab5a5;
+      --green: #75e0a3;
+      --green-2: #b9f4cf;
+      --amber: #e8c47e;
+      --danger: #ffb4a9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(65, 148, 102, .18), transparent 38%),
+        radial-gradient(ellipse at 100% 100%, rgba(185, 133, 63, .10), transparent 34%),
+        var(--bg);
+      color: var(--text);
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    .shell { width: min(1080px, calc(100% - 32px)); margin: 0 auto; padding: 34px 0 46px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 26px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .logo {
+      width: 48px; height: 48px; display: grid; place-items: center;
+      border-radius: 15px; border: 1px solid rgba(117,224,163,.36);
+      background: linear-gradient(145deg, #174936, #0b201a); color: var(--green-2);
+      font-size: 22px; font-weight: 850; box-shadow: 0 10px 35px rgba(0,0,0,.22);
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: .13em; }
+    .tagline { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .status {
+      border: 1px solid rgba(232,196,126,.32); color: var(--amber);
+      background: rgba(232,196,126,.08); padding: 7px 11px; border-radius: 999px;
+      font-size: 11px; font-weight: 750; letter-spacing: .08em; white-space: nowrap;
+    }
+    .layout { display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
+    .panel {
+      background: linear-gradient(180deg, rgba(16,42,35,.94), rgba(10,28,23,.96));
+      border: 1px solid var(--line); border-radius: 19px; overflow: hidden;
+      box-shadow: 0 22px 70px rgba(0,0,0,.22);
+    }
+    .panel-head { padding: 17px 20px; border-bottom: 1px solid var(--line); display:flex; justify-content:space-between; gap:10px; align-items:center; }
+    .panel-head strong { font-size: 13px; letter-spacing: .08em; }
+    .tiny { color: var(--muted); font-size: 11px; }
+    .terminal { padding: 20px; min-height: 390px; display:flex; flex-direction:column; }
+    .output { flex: 1; display:flex; flex-direction:column; gap: 13px; }
+    .line { white-space: pre-wrap; overflow-wrap:anywhere; }
+    .bot { color: var(--green-2); }
+    .user { color: #d6e5dc; }
+    .hint { color: var(--muted); font-size: 12px; }
+    .input-row { display:flex; gap:9px; margin-top: 22px; }
+    input {
+      min-width:0; flex:1; background:#071812; color:var(--text);
+      border:1px solid rgba(160,205,180,.25); border-radius:11px;
+      padding:13px 14px; outline:none; font:inherit;
+    }
+    input:focus { border-color:var(--green); box-shadow:0 0 0 3px rgba(117,224,163,.10); }
+    button {
+      cursor:pointer; border:0; border-radius:11px; padding:0 19px;
+      background:linear-gradient(135deg, #8cebb0, #54bf83); color:#092016;
+      font-weight:800; font:inherit;
+    }
+    button:hover { filter:brightness(1.06); }
+    .side { padding: 19px; }
+    .side h2 { margin:0 0 5px; font-size:14px; }
+    .side p { color:var(--muted); font-size:12px; margin:0 0 15px; }
+    .commands { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .cmd {
+      border:1px solid var(--line); border-radius:10px; padding:9px 10px;
+      color:var(--green-2); background:rgba(4,17,13,.35); text-align:left;
+      font-size:12px; font-weight:650;
+    }
+    .cmd:hover { border-color:rgba(117,224,163,.5); }
+    .notice {
+      margin-top:17px; border-radius:12px; padding:12px;
+      border:1px solid rgba(232,196,126,.25); background:rgba(232,196,126,.07);
+      color:#d9c69e; font-size:11px;
+    }
+    footer { text-align:center; color:var(--muted); font-size:11px; margin-top:20px; }
+    @media (max-width:760px) {
+      .layout { grid-template-columns:1fr; }
+      header { align-items:flex-start; flex-direction:column; }
+      .terminal { min-height:330px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="logo">F</div>
+        <div>
+          <h1>FALCON MD</h1>
+          <div class="tagline">PREFIX-FREE COMMAND CONSOLE</div>
+        </div>
+      </div>
+      <div class="status">BROWSER DEMO · OFFLINE</div>
+    </header>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-head">
+          <strong>COMMAND TERMINAL</strong>
+          <span class="tiny">Try: menu · ping · help</span>
+        </div>
+        <div class="terminal">
+          <div id="output" class="output" aria-live="polite">
+            <div class="line bot">FALCON MD demo is ready.</div>
+            <div class="line hint">Type a command below without a dot. Example: menu</div>
+          </div>
+          <form id="command-form" class="input-row">
+            <input id="command-input" autocomplete="off" spellcheck="false" placeholder="Type menu, ping, help..." aria-label="Enter a command">
+            <button type="submit">Run</button>
+          </form>
+        </div>
+      </section>
+
+      <aside class="panel side">
+        <h2>AVAILABLE COMMANDS</h2>
+        <p>Choose a command or type it in the console.</p>
+        <div class="commands">
+          <button class="cmd" data-command="menu">menu</button>
+          <button class="cmd" data-command="help">help</button>
+          <button class="cmd" data-command="ping">ping</button>
+          <button class="cmd" data-command="owner">owner</button>
+          <button class="cmd" data-command="about">about</button>
+          <button class="cmd" data-command="welcome">welcome</button>
+          <button class="cmd" data-command="antilink">antilink</button>
+          <button class="cmd" data-command="sticker">sticker</button>
+          <button class="cmd" data-command="admin">admin</button>
+          <button class="cmd" data-command="aichat">aichat</button>
+          <button class="cmd" data-command="autoreply">autoreply</button>
+        </div>
+        <div class="notice">
+          Demo only: this page does not connect to WhatsApp or read/send messages. Group and media features are placeholders.
+        </div>
+      </aside>
+    </div>
+    <footer>FALCON MD · Command prototype · No WhatsApp account or session is connected</footer>
+  </main>
+
+  <script type="module">
+    import { handleMessage } from "./src/commands.js";
+
+    const output = document.querySelector("#output");
+    const input = document.querySelector("#command-input");
+    const form = document.querySelector("#command-form");
+
+    function addLine(text, className) {
+      const line = document.createElement("div");
+      line.className = "line " + className;
+      line.textContent = text;
+      output.append(line);
+      line.scrollIntoView({ block: "nearest" });
+    }
+
+    function runCommand(raw) {
+      const command = raw.trim();
+      if (!command) return;
+      addLine("> " + command, "user");
+      const reply = handleMessage(command);
+      addLine(reply ?? "Unknown command. Type menu to see available commands.", "bot");
+      input.value = "";
+      input.focus();
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      runCommand(input.value);
+    });
+
+    document.querySelectorAll("[data-command]").forEach(button => {
+      button.addEventListener("click", () => runCommand(button.dataset.command));
+    });
+  </script>
+</body>
+</html>
