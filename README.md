@@ -2,44 +2,27 @@
 
 FALCON MD currently has only **two live group features**: Anti-Link and Welcome Message. Both are controlled from the authenticated dashboard.
 
-## Deploy FALCON MD to an always-on server (Render)
+## Free 24/7 hosting: Oracle Cloud Always Free
 
-**[Deploy FALCON MD to Render](https://render.com/deploy?repo=https://github.com/veer95156-byte/FALCON-MD)**
+A free cloud VM is possible with Oracle Cloud's Always Free resources. This is not a one-click setup: an adult account owner should handle account registration and verification, then create the VM in the tenancy's home region.
 
-This Blueprint creates one Render web service in Singapore with a paid always-on compute plan and a 1 GB persistent disk. The persistent disk stores the WhatsApp login session, dashboard access code, and settings across service restarts and deployments.
+- Oracle lists up to **2 OCPUs and 12 GB RAM** of Ampere A1 compute within its Always Free monthly limits, plus **200 GB Always Free block-volume storage**.
+- Resource capacity is not guaranteed in every home region; Oracle may show an out-of-host-capacity error.
+- Signup may require phone and credit-card verification. Oracle says the card is not charged unless the account is upgraded.
+- Keep the instance and storage within the Always Free limits. Do not upgrade the account or create paid resources.
+- The app must run as one process on one VM. Its WhatsApp session and dashboard settings must be stored on persistent disk.
 
-1. Open the Deploy link and sign in to your own Render account. Connect GitHub when asked and select this repository.
-2. Review the service and pricing before approving. The Blueprint uses the `0.5c-512mb` plan and a 1 GB disk. Render currently lists this compute plan at US$7/month and disk storage at US$0.25/GB/month; taxes and any additional usage may apply.
-3. During setup, enter your own WhatsApp number in `WHATSAPP_PAIRING_NUMBER` using digits only with country code (India: 91 followed by your number). Do not put a plus sign, spaces, or dashes.
-4. Deploy. Open the service's **Logs** page. The first startup prints a WhatsApp pairing code and the first-time dashboard access code. Keep the logs private; do not share either code or screenshots of them.
-5. On your own phone, open WhatsApp → **Linked devices** → **Link a device** → **Link with phone number instead**, then enter the pairing code from the private Render logs.
-6. After the terminal/logs report that FALCON MD is connected, remove the `WHATSAPP_PAIRING_NUMBER` environment variable from Render and apply the change. The linked WhatsApp session stays in the persistent disk.
-7. Open the service's `onrender.com` URL in Chrome. Enter the dashboard access code from the first-start logs once. Your own Chrome profile remembers it.
-8. Switch Anti-Link and Welcome ON/OFF and edit the welcome message from the dashboard.
+Official information: [Oracle Cloud Free Tier](https://www.oracle.com/cloud/free/) · [Always Free resource limits](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm).
 
-Use **one Render service per WhatsApp account**. To set up a separate bot for a friend, the friend must deploy their own separate service, use their own WhatsApp number, and keep their own dashboard code and session private. Never copy a session folder or share a pairing code/access code.
+Free Render is **not suitable for a 24/7 WhatsApp bot**: it spins down after 15 minutes without inbound traffic and does not provide persistent disks for free services. GitHub Codespaces free usage is limited to 120 compute hours per month on personal Free accounts and is intended for development rather than continuous hosting.
 
-Render paid services do not spin down like free services, but no hosting provider can guarantee uninterrupted 100% uptime. Render may restart a service for maintenance or deployments; the persistent disk preserves the stored session across these restarts. Keep the service on one instance because a WhatsApp session must not be opened by two bot processes at the same time.
+Do not share your cloud password, payment details, WhatsApp pairing code, dashboard access code, or session files. Use an adult/parent/guardian to manage account and verification.
 
-## Start a separate FALCON MD in GitHub Codespaces (alternative)
+## Separate WhatsApp pairing on the server
 
-**[Open FALCON MD in GitHub Codespaces](https://codespaces.new/veer95156-byte/FALCON-MD)**
+For a fresh VM, set `WHATSAPP_PAIRING_NUMBER` to your own phone number with country code and digits only, start the bot, then enter the code printed in the server logs on your own phone: WhatsApp → Linked devices → Link a device → Link with phone number instead. Remove the pairing-number environment variable after pairing. Keep `WHATSAPP_AUTH_DIR` and `FALCON_DATA_DIR` on persistent storage.
 
-Each person must create their own Codespace and use their own WhatsApp account. Codespaces can stop or sleep, so this option is not intended for continuous 24/7 operation.
-
-1. Open the link and sign in to GitHub.
-2. Tap **Create codespace**. The setup installs project dependencies automatically.
-3. Open **Terminal → New Terminal** and run:
-
-   ```bash
-   npm run whatsapp:pair
-   ```
-
-4. Enter your own WhatsApp number with country code, digits only. The terminal displays a pairing code.
-5. On your phone, open WhatsApp → **Linked devices** → **Link a device** → **Link with phone number instead**, then enter the code.
-6. Open port **8787** in the Codespaces **Ports** tab and enter the private dashboard access code shown in the terminal.
-
-Do not delete `.whatsapp-session-pairing/` or `.falcon-data/`.
+For the current linked WhatsApp account, do **not** pair it on a second VM while the original bot is still using the same session. Move the existing session securely and run only one copy at a time. Never commit or send session files to anyone.
 
 ## Features
 
