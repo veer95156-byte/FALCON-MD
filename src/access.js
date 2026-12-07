@@ -1,6 +1,6 @@
 // Access policy for the FALCON MD WhatsApp runtime.
 const PUBLIC_COMMANDS = new Set([
-  "menu", "hi", "hello", "start", "mainmenu", "groupmenu", "toolsmenu",
+  "menu", "hi", "hii", "hey", "hello", "start", "mainmenu", "groupmenu", "toolsmenu",
   "help", "ping", "about", "botname", "features",
   "welcome", "admin", "sticker", "aichat", "autoreply", "replytest"
 ]);
