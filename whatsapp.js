@@ -292,7 +292,7 @@ async function moderateGroupLink(sock, message, signalKeyStore) {
       await sock.sendMessage(jid, { delete: deleteKeys[index] });
       deleted = true;
       console.log(
-        "[FALCON] Removed a non-admin link message from " +
+        "[FALCON] Sent delete-for-everyone request for a non-admin link in " +
         (metadata.subject || jid) +
         " (original WhatsApp message key)."
       );
