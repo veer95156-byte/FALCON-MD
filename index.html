@@ -3,64 +3,301 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1511">
-  <title>FALCON MD — Group Controls</title>
+  <meta name="theme-color" content="#08110d">
+  <meta name="description" content="FALCON MD private group control dashboard">
+  <title>FALCON MD — Control Center</title>
   <style>
-    :root{color-scheme:dark;--bg:#08110d;--line:rgba(210,230,203,.13);--text:#f0f3e9;--muted:#9bac9c;--green:#b8ce91;--gold:#ddc18a;--red:#e39b8c;--shadow:0 22px 60px rgba(0,0,0,.25)}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% -10%,rgba(108,142,83,.2),transparent 34%),linear-gradient(145deg,#0a1710,#08110d 65%,#101b14);font:14px/1.5 Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif;color:var(--text)}
-    button,input,textarea{font:inherit}.shell{width:min(900px,calc(100% - 28px));margin:auto;padding:30px 0 45px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px}.brand{display:flex;align-items:center;gap:13px}.mark{width:48px;height:48px;border:1px solid rgba(221,193,138,.6);border-radius:14px;display:grid;place-items:center;color:var(--gold);font-size:22px;font-weight:900;background:linear-gradient(145deg,#263d2a,#102018)}.brand h1{margin:0;font-size:18px;letter-spacing:.16em}.brand p{margin:3px 0 0;color:var(--muted);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
-    .pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:11px}.pill.good{border-color:rgba(184,206,145,.3);color:var(--green)}.statusline{display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:#89958b}.dot.on{background:#a9cb82;box-shadow:0 0 12px rgba(169,203,130,.5)}
-    .hero{padding:23px 24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(125deg,rgba(23,45,31,.96),rgba(13,28,19,.96));box-shadow:var(--shadow);margin-bottom:16px}.eyebrow{color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}.hero h2{font-size:clamp(24px,4vw,32px);line-height:1.12;margin:8px 0}.hero p{color:var(--muted);margin:0;max-width:650px}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(150deg,rgba(19,38,27,.97),rgba(12,25,18,.97));padding:20px}.card h3{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}.sub{color:var(--muted);font-size:12px;margin:0 0 17px}
-    .toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 0;border-top:1px solid var(--line)}.toggle:first-of-type{border-top:0}.toggle strong{display:block;font-size:13px}.toggle small{display:block;color:var(--muted);font-size:11px;margin-top:3px;max-width:390px}
-    .switch{position:relative;width:49px;height:28px;flex:0 0 auto}.switch input{opacity:0;width:0;height:0}.track{position:absolute;inset:0;border-radius:30px;background:#3a4940;border:1px solid #59695c;transition:.2s;cursor:pointer}.track:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;border-radius:50%;background:#e9eee2;transition:.2s}.switch input:checked+.track{background:#627b4e;border-color:#9ab479}.switch input:checked+.track:before{transform:translateX(21px);background:#fff}.switch input:focus-visible+.track{outline:2px solid var(--gold);outline-offset:3px}
-    .field{display:flex;flex-direction:column;gap:7px;margin:13px 0}.field label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.13em;text-transform:uppercase}.field textarea{width:100%;min-height:128px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:#09150e;color:var(--text);padding:12px;outline:none;line-height:1.6}.field textarea:focus{border-color:var(--green)}.btn{border:1px solid rgba(221,193,138,.35);border-radius:10px;padding:10px 15px;background:linear-gradient(130deg,#dfc58f,#b8ca94);color:#1b2418;font-weight:850;font-size:11px;letter-spacing:.06em;cursor:pointer}.btn.secondary{background:transparent;color:var(--text);border-color:var(--line)}.btn:disabled{opacity:.5;cursor:wait}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
-    .note{font-size:11px;color:var(--muted);margin:13px 0 0}.token-note{font-size:11px;color:var(--muted);margin-top:10px}.toast{min-height:20px;color:var(--green);font-size:11px;margin-top:11px}.locked{display:none;max-width:450px;margin:10vh auto;padding:24px;border:1px solid var(--line);border-radius:18px;background:#101f17;box-shadow:var(--shadow)}.locked h2{margin:0 0 6px}.locked p{color:var(--muted);font-size:12px}.hidden{display:none!important}.footer{text-align:center;color:#718477;font-size:10px;letter-spacing:.1em;margin-top:22px}.symbols{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.tag{font-size:10px;color:#c8d8b6;padding:6px 9px;border:1px solid var(--line);border-radius:8px}
-    @media(max-width:700px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.hero{padding:19px}.shell{width:min(100% - 20px,620px);padding-top:18px}}
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+    :root{
+      color-scheme:dark;
+      --bg:#07100c;--panel:#0d1a13;--panel2:#102018;--panel3:#14251b;
+      --line:rgba(210,229,204,.11);--line2:rgba(210,229,204,.18);
+      --text:#f0f4eb;--muted:#91a397;--soft:#b8c6bb;
+      --green:#a8c98b;--green2:#d4e5ba;--gold:#d9b978;--red:#e49b90;
+      --shadow:0 24px 70px rgba(0,0,0,.28);
+      --radius:20px;
+    }
+    *{box-sizing:border-box}
+    html{min-height:100%;scroll-behavior:smooth}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% -20%,rgba(115,151,91,.16),transparent 36%),radial-gradient(ellipse at -15% 55%,rgba(55,106,73,.12),transparent 38%),var(--bg);font:14px/1.55 'DM Sans',Inter,ui-sans-serif,system-ui,sans-serif;color:var(--text)}
+    button,input,textarea{font:inherit}
+    button{touch-action:manipulation}
+    .layout{min-height:100vh;display:grid;grid-template-columns:250px minmax(0,1fr)}
+    .sidebar{position:sticky;top:0;height:100vh;padding:28px 17px 18px;border-right:1px solid var(--line);background:rgba(7,16,12,.78);backdrop-filter:blur(20px);display:flex;flex-direction:column}
+    .brand{display:flex;align-items:center;gap:12px;padding:0 9px 29px}
+    .logo{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;color:#1b2519;background:linear-gradient(145deg,#e7d09e,#a8c68d);box-shadow:0 8px 24px rgba(169,197,136,.16);font:800 22px 'Manrope',sans-serif}
+    .brand-name{font:800 16px 'Manrope',sans-serif;letter-spacing:.16em}
+    .brand-sub{display:block;color:var(--muted);font-size:9px;letter-spacing:.2em;text-transform:uppercase;margin-top:2px}
+    .side-label{padding:0 12px;margin:5px 0 10px;color:#64786b;font-size:9px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+    .nav{display:grid;gap:6px}
+    .nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid transparent;border-radius:12px;color:var(--soft);text-decoration:none;font-size:12px;font-weight:600;transition:.2s}
+    .nav-item svg{width:17px;height:17px;opacity:.82}
+    .nav-item.active{color:var(--green2);background:linear-gradient(100deg,rgba(148,183,116,.14),rgba(148,183,116,.04));border-color:rgba(168,201,139,.15)}
+    .nav-item:hover{background:rgba(255,255,255,.035);color:var(--text)}
+    .sidebar-bottom{margin-top:auto}
+    .secure-box{padding:14px;border-radius:15px;background:linear-gradient(145deg,rgba(26,49,34,.76),rgba(12,27,18,.82));border:1px solid var(--line)}
+    .secure-top{display:flex;align-items:center;gap:8px;color:var(--green2);font-size:10px;font-weight:700;letter-spacing:.08em}
+    .secure-box p{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+    .side-foot{margin-top:16px;padding:0 8px;color:#5f7065;font-size:9px;letter-spacing:.08em}
+    .main{min-width:0;padding:28px clamp(18px,4vw,54px) 38px}
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;max-width:1160px;margin:0 auto 36px}
+    .breadcrumb{color:var(--muted);font-size:11px;letter-spacing:.04em}
+    .breadcrumb b{color:var(--soft);font-weight:600}
+    .top-actions{display:flex;align-items:center;gap:10px}
+    .private-pill,.status-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;color:var(--soft);background:rgba(13,26,19,.7);font-size:10px;font-weight:700;letter-spacing:.08em}
+    .private-pill{color:#d8c08f;border-color:rgba(217,185,120,.2)}
+    .dot{width:7px;height:7px;border-radius:50%;background:#85958a}
+    .dot.on{background:#a8d38a;box-shadow:0 0 12px rgba(168,211,138,.7)}
+    .icon-btn{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--line);background:rgba(13,26,19,.75);color:var(--soft);cursor:pointer}
+    .icon-btn:hover{border-color:var(--line2);color:var(--green2)}
+    .content{max-width:1160px;margin:0 auto}
+    .heading-row{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:22px}
+    .kicker{display:flex;align-items:center;gap:8px;color:var(--gold);font-size:9px;font-weight:800;letter-spacing:.22em;text-transform:uppercase}
+    .kicker:before{content:"";width:20px;height:1px;background:var(--gold)}
+    h1,h2,h3,p{margin-top:0}
+    h1{margin:9px 0 8px;font:700 clamp(27px,4vw,38px)/1.12 'Manrope',sans-serif;letter-spacing:-.045em}
+    .heading-copy{max-width:600px;margin:0;color:var(--muted);font-size:12px;line-height:1.7}
+    .refresh{display:inline-flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid var(--line2);border-radius:11px;background:rgba(17,34,24,.8);color:var(--soft);font-size:10px;font-weight:700;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
+    .refresh:hover{border-color:rgba(168,201,139,.42);color:var(--green2)}
+    .refresh svg{width:14px;height:14px}
+    .overview{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,.8fr);gap:14px;margin-bottom:15px}
+    .welcome-banner{position:relative;overflow:hidden;min-height:166px;padding:24px 25px;border:1px solid rgba(168,201,139,.18);border-radius:var(--radius);background:linear-gradient(116deg,rgba(28,55,36,.96),rgba(13,29,20,.96) 72%);box-shadow:var(--shadow)}
+    .welcome-banner:after{content:"F";position:absolute;right:26px;bottom:-57px;color:rgba(221,236,206,.035);font:800 210px/1 'Manrope',sans-serif;pointer-events:none}
+    .banner-tag{color:var(--green2);font-size:9px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+    .welcome-banner h2{position:relative;z-index:1;margin:11px 0 7px;font:700 clamp(20px,3vw,27px)/1.2 'Manrope',sans-serif;letter-spacing:-.035em}
+    .welcome-banner p{position:relative;z-index:1;max-width:520px;margin:0;color:#b3c2b5;font-size:11px;line-height:1.7}
+    .summary-card{display:flex;flex-direction:column;justify-content:space-between;padding:20px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(145deg,rgba(17,35,24,.98),rgba(10,22,15,.98))}
+    .summary-label{color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    .summary-number{display:flex;align-items:baseline;gap:9px;margin:8px 0 1px}
+    .summary-number strong{font:700 36px/1 'Manrope',sans-serif;letter-spacing:-.06em;color:var(--green2)}
+    .summary-number span{color:var(--muted);font-size:10px}
+    .summary-foot{display:flex;align-items:center;gap:8px;margin-top:15px;color:var(--soft);font-size:10px}
+    .summary-foot .mini-dot{width:6px;height:6px;border-radius:50%;background:var(--gold)}
+    .section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:28px 0 13px}
+    .section-title h2{margin:0;font:700 15px 'Manrope',sans-serif;letter-spacing:-.02em}
+    .section-title span{color:var(--muted);font-size:10px}
+    .feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .card{min-width:0;padding:21px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(150deg,rgba(17,35,24,.97),rgba(10,22,15,.98));box-shadow:0 16px 45px rgba(0,0,0,.12);transition:border-color .2s,transform .2s}
+    .card:hover{border-color:rgba(168,201,139,.22);transform:translateY(-2px)}
+    .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+    .feature-id{display:flex;align-items:center;gap:11px}
+    .feature-icon{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(168,201,139,.16);border-radius:13px;background:rgba(130,165,101,.09);color:var(--green2)}
+    .feature-icon svg{width:19px;height:19px}
+    .card h3{margin:0 0 3px;font:700 14px 'Manrope',sans-serif}
+    .card-sub{margin:0;color:var(--muted);font-size:10px}
+    .feature-index{color:#6f8375;font-size:9px;font-weight:800;letter-spacing:.1em}
+    .control-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+    .control-title{display:block;color:var(--text);font-size:11px;font-weight:700}
+    .control-desc{display:block;max-width:330px;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.6}
+    .switch{position:relative;width:48px;height:27px;flex:0 0 auto}
+    .switch input{position:absolute;width:1px;height:1px;opacity:0}
+    .track{position:absolute;inset:0;border-radius:30px;background:#34443a;border:1px solid #536357;transition:.22s;cursor:pointer}
+    .track:before{content:"";position:absolute;width:19px;height:19px;left:3px;top:3px;border-radius:50%;background:#e9eee4;box-shadow:0 2px 5px rgba(0,0,0,.2);transition:.22s}
+    .switch input:checked+.track{background:#668653;border-color:#a7c88a}
+    .switch input:checked+.track:before{transform:translateX(21px);background:#fff}
+    .switch input:focus-visible+.track{outline:2px solid var(--gold);outline-offset:3px}
+    .switch input:disabled+.track{opacity:.55;cursor:wait}
+    .state-note{display:flex;align-items:center;gap:7px;min-height:17px;margin:10px 0 0;color:var(--muted);font-size:10px}
+    .state-note:before{content:"";width:6px;height:6px;flex:0 0 auto;border-radius:50%;background:#6c7f71}
+    .state-note.live{color:var(--green2)}
+    .state-note.live:before{background:var(--green);box-shadow:0 0 8px rgba(168,201,139,.5)}
+    .field{display:flex;flex-direction:column;gap:7px;margin:16px 0 0}
+    .field-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .field label{color:var(--soft);font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+    .counter{color:#728579;font-size:9px;font-variant-numeric:tabular-nums}
+    textarea,input{width:100%;border:1px solid var(--line2);border-radius:12px;background:rgba(5,14,9,.72);color:var(--text);outline:none}
+    textarea{min-height:112px;resize:vertical;padding:12px 13px;line-height:1.65;font-size:11px}
+    input{padding:12px 13px}
+    textarea:focus,input:focus{border-color:rgba(168,201,139,.55);box-shadow:0 0 0 3px rgba(168,201,139,.07)}
+    textarea::placeholder,input::placeholder{color:#637569}
+    .helper{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+    .preview{margin-top:12px;padding:11px 12px;border:1px dashed rgba(168,201,139,.19);border-radius:12px;background:rgba(5,14,9,.38)}
+    .preview-label{margin-bottom:5px;color:#7f9384;font-size:8px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    .preview-text{margin:0;color:#d7e1d3;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+    .actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:13px}
+    .btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:39px;padding:9px 14px;border:1px solid rgba(217,185,120,.35);border-radius:11px;background:linear-gradient(130deg,#e2c993,#b6ca98);color:#192419;font-size:9px;font-weight:900;letter-spacing:.1em;cursor:pointer;transition:filter .2s,transform .2s}
+    .btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+    .btn:disabled{opacity:.55;cursor:wait;transform:none}
+    .btn.secondary{border-color:var(--line2);background:rgba(255,255,255,.025);color:var(--soft)}
+    .toast{min-height:17px;margin-top:10px;color:var(--green2);font-size:10px;line-height:1.5}
+    .footnote{display:flex;justify-content:space-between;gap:16px;margin-top:24px;padding-top:17px;border-top:1px solid var(--line);color:#697c6e;font-size:9px;letter-spacing:.06em}
+    .locked{display:none;width:min(430px,calc(100% - 30px));margin:10vh auto;padding:27px;border:1px solid var(--line2);border-radius:22px;background:linear-gradient(145deg,#14271b,#0b1710);box-shadow:var(--shadow)}
+    .lock-mark{width:48px;height:48px;display:grid;place-items:center;margin-bottom:18px;border:1px solid rgba(217,185,120,.27);border-radius:15px;background:rgba(217,185,120,.08);color:var(--gold)}
+    .locked h2{margin:0 0 7px;font:700 23px 'Manrope',sans-serif;letter-spacing:-.04em}
+    .locked p{color:var(--muted);font-size:11px;line-height:1.7}
+    .locked .field{margin:17px 0 13px}
+    .locked .btn{width:100%}
+    .hidden{display:none!important}
+    @media(max-width:900px){.layout{grid-template-columns:205px minmax(0,1fr)}.sidebar{padding-inline:12px}.main{padding-inline:22px}.overview{grid-template-columns:1fr}.summary-card{min-height:112px}}
+    @media(max-width:700px){
+      .layout{display:block}.sidebar{position:relative;height:auto;padding:14px 16px;border-right:0;border-bottom:1px solid var(--line);flex-direction:row;align-items:center;justify-content:space-between}
+      .brand{padding:0;gap:10px}.logo{width:38px;height:38px;border-radius:12px}.brand-name{font-size:14px}.brand-sub{font-size:8px}
+      .side-label,.nav,.sidebar-bottom{display:none}.main{padding:21px 15px 28px}
+      .topbar{margin-bottom:25px}.top-actions{gap:7px}.private-pill{display:none}.heading-row{align-items:flex-start;flex-direction:column;margin-bottom:18px}
+      .refresh{align-self:flex-start}.overview{gap:10px}.welcome-banner{min-height:150px;padding:20px}.summary-card{min-height:104px;padding:16px}
+      .feature-grid{grid-template-columns:1fr;gap:11px}.card{padding:18px}.section-title{margin-top:23px}.footnote{flex-direction:column;gap:5px}
+    }
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
   </style>
 </head>
 <body>
-  <main class="shell hidden" id="app">
-    <header class="top">
-      <div class="brand"><div class="mark">F</div><div><h1>FALCON MD</h1><p>Group Controls</p></div></div>
-      <div class="pill good statusline"><span class="dot" id="connection-dot"></span><span id="connection-label">Checking WhatsApp</span><span>·</span><span>PRIVATE</span></div>
-    </header>
-    <section class="hero">
-      <div class="eyebrow">Owner dashboard</div>
-      <h2>Only the two features you asked for.</h2>
-      <p>Turn Anti-Link and Welcome Message ON/OFF here. These settings are applied by the running WhatsApp bot and saved for the next restart.</p>
-      <div class="symbols"><span class="tag">01 · ANTI-LINK</span><span class="tag">02 · WELCOME MESSAGE</span><span class="tag">PRIVATE ACCESS</span></div>
+  <main class="layout hidden" id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">F</div>
+        <div><div class="brand-name">FALCON MD</div><span class="brand-sub">Control Center</span></div>
+      </div>
+      <div class="side-label">Workspace</div>
+      <nav class="nav" aria-label="Dashboard">
+        <a class="nav-item active" href="#overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+          Overview
+        </a>
+        <a class="nav-item" href="#features">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 7.8 7.5 9.5 4.3-1.7 7.5-4.7 7.5-9.5V6L12 3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg>
+          Group features
+        </a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="secure-box">
+          <div class="secure-top">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>
+            PRIVATE WORKSPACE
+          </div>
+          <p>Your dashboard is protected by a private access code. Keep this browser profile secure.</p>
+        </div>
+        <div class="side-foot">FALCON MD · PRIVATE MODE</div>
+      </div>
+    </aside>
+
+    <section class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Workspace <span> / </span> <b>Overview</b></div>
+        <div class="top-actions">
+          <div class="private-pill">✦ PRIVATE ACCESS</div>
+          <div class="status-pill"><span class="dot" id="connection-dot"></span><span id="connection-label">Checking WhatsApp</span></div>
+          <button class="icon-btn" id="refresh" type="button" aria-label="Refresh dashboard" title="Refresh status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 7v5h-5"/><path d="M4.8 9a8 8 0 0 1 13.7-2L20 12M4 17v-5h5"/><path d="M19.2 15a8 8 0 0 1-13.7 2L4 12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="content" id="overview">
+        <div class="heading-row">
+          <div>
+            <div class="kicker">Owner dashboard</div>
+            <h1>Good to see you.</h1>
+            <p class="heading-copy">Your WhatsApp group controls, together in one place. Manage the two active features and keep your settings in sync with the running bot.</p>
+          </div>
+          <button class="refresh" id="refresh-secondary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 7v5h-5"/><path d="M4.8 9a8 8 0 0 1 13.7-2L20 12M4 17v-5h5"/><path d="M19.2 15a8 8 0 0 1-13.7 2L4 12"/></svg>
+            REFRESH STATUS
+          </button>
+        </div>
+
+        <div class="overview">
+          <section class="welcome-banner">
+            <div class="banner-tag">FALCON MD · GROUP MANAGEMENT</div>
+            <h2>Simple controls. Clear protection.</h2>
+            <p>Switch link moderation on or off, and shape the welcome message members receive when they join your groups.</p>
+          </section>
+          <section class="summary-card">
+            <div class="summary-label">Available group features</div>
+            <div class="summary-number"><strong>02</strong><span>active modules</span></div>
+            <div class="summary-foot"><span class="mini-dot"></span> Anti-Link <span>·</span> Welcome Message</div>
+          </section>
+        </div>
+
+        <div class="section-title" id="features">
+          <h2>Group features</h2>
+          <span>Changes save to your bot</span>
+        </div>
+
+        <div class="feature-grid">
+          <section class="card">
+            <div class="card-head">
+              <div class="feature-id">
+                <div class="feature-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 13a5 5 0 0 0 7.1 0l2.2-2.2a5 5 0 0 0-7.1-7.1L11 4.9"/><path d="M14 11a5 5 0 0 0-7.1 0l-2.2 2.2a5 5 0 0 0 7.1 7.1l1.2-1.2"/><path d="m4 4 16 16"/></svg>
+                </div>
+                <div><h3>Anti-Link Protection</h3><p class="card-sub">Group link moderation</p></div>
+              </div>
+              <span class="feature-index">01 / 02</span>
+            </div>
+            <div class="control-row">
+              <div>
+                <span class="control-title">Protection status</span>
+                <span class="control-desc">Remove detected link messages from non-admin members. Group admins remain exempt.</span>
+              </div>
+              <label class="switch" aria-label="Toggle Anti-Link protection"><input type="checkbox" id="antiLinkEnabled"><span class="track"></span></label>
+            </div>
+            <p class="state-note" id="anti-status" aria-live="polite">Anti-Link is currently OFF.</p>
+            <p class="helper">The bot must be a group admin to remove messages. If member roles cannot be verified, the message is left untouched. This switch applies to all groups where the bot is present.</p>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div class="feature-id">
+                <div class="feature-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
+                </div>
+                <div><h3>Welcome Message</h3><p class="card-sub">New member greeting</p></div>
+              </div>
+              <span class="feature-index">02 / 02</span>
+            </div>
+            <div class="control-row">
+              <div>
+                <span class="control-title">Welcome status</span>
+                <span class="control-desc">Send a greeting when a new member is added to a group.</span>
+              </div>
+              <label class="switch" aria-label="Toggle Welcome Message"><input type="checkbox" id="welcomeEnabled"><span class="track"></span></label>
+            </div>
+            <p class="state-note" id="welcome-status" aria-live="polite">Welcome Message is currently OFF.</p>
+            <div class="field">
+              <div class="field-top"><label for="welcomeMessage">Your welcome text</label><span class="counter" id="message-count">0 / 500</span></div>
+              <textarea id="welcomeMessage" maxlength="500" placeholder="Welcome {name} to {group}! Please read the group rules."></textarea>
+            </div>
+            <p class="helper">Use <b>{name}</b> for the new member and <b>{group}</b> for the group name.</p>
+            <div class="preview">
+              <div class="preview-label">Message preview</div>
+              <p class="preview-text" id="message-preview">Welcome Alex to FALCON Community! Please read the group rules.</p>
+            </div>
+            <div class="actions">
+              <button class="btn" id="save-welcome" type="button">SAVE MESSAGE <span>↗</span></button>
+              <button class="btn secondary" id="reset-preview" type="button">RESET PREVIEW</button>
+            </div>
+            <div class="toast" id="welcome-toast" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <footer class="footnote">
+          <span>FALCON MD · ANTI-LINK + WELCOME MESSAGE</span>
+          <span>Private dashboard · Keep your access code secure</span>
+        </footer>
+      </div>
     </section>
-    <div class="grid">
-      <section class="card">
-        <h3>Anti-Link</h3><p class="sub">Group link moderation control.</p>
-        <div class="toggle"><div><strong>Anti-Link protection</strong><small>ON: removes detected link messages from non-admin members in groups. Admins are exempt. The bot must also be a group admin.</small></div><label class="switch"><input type="checkbox" id="antiLinkEnabled"><span class="track"></span></label></div>
-        <p class="note">This switch applies to all groups where the bot is present. If the sender role or bot admin status cannot be verified, the message is left untouched.</p>
-        <div class="toast" id="anti-status" aria-live="polite"></div>
-      </section>
-      <section class="card">
-        <h3>Welcome Message</h3><p class="sub">Send a greeting when a new member joins a group.</p>
-        <div class="toggle"><div><strong>Welcome message</strong><small>ON: sends the text below when a member is added to a group.</small></div><label class="switch"><input type="checkbox" id="welcomeEnabled"><span class="track"></span></label></div>
-        <div class="field"><label for="welcomeMessage">Welcome text</label><textarea id="welcomeMessage" maxlength="500" placeholder="Welcome {name} to {group}! Please read the group rules."></textarea></div>
-        <p class="note">Use <b>{name}</b> for the new member and <b>{group}</b> for the group name. Maximum 500 characters.</p>
-        <div class="actions"><button class="btn" id="save-welcome">SAVE WELCOME MESSAGE</button><button class="btn secondary" id="refresh">REFRESH</button></div>
-        <div class="toast" id="welcome-status" aria-live="polite"></div>
-      </section>
-    </div>
-    <div class="footer">FALCON MD · ANTI-LINK + WELCOME · PRIVATE MODE<br><span style="font-size:10px">This Chrome profile remembers your access on this device. Do not use on shared computers.</span></div>
   </main>
 
   <section class="locked" id="login">
-    <div class="eyebrow">Secure access</div><h2>Connect control panel</h2>
-    <p>Enter the private access code printed the first time this dashboard is started. This browser will remember it on this device, so the next visit connects automatically. Keep this device private.</p>
-    <div class="field"><label for="token">Control panel access code</label><input id="token" type="password" autocomplete="current-password" placeholder="Paste access code"></div>
-    <button class="btn" id="connect">CONNECT</button><div class="toast" id="login-status" aria-live="polite"></div>
+    <div class="lock-mark">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>
+    </div>
+    <div class="kicker">Secure owner access</div>
+    <h2>Welcome back.</h2>
+    <p>Enter your private dashboard access code. This browser profile can remember the code on this device for future visits. Only save it on a personal, trusted device.</p>
+    <div class="field">
+      <label for="token">Dashboard access code</label>
+      <input id="token" type="password" autocomplete="current-password" placeholder="Enter your private access code">
+    </div>
+    <button class="btn" id="connect" type="button">UNLOCK DASHBOARD <span>↗</span></button>
+    <div class="toast" id="login-status" aria-live="polite"></div>
   </section>
 
   <script>
     const $ = id => document.getElementById(id);
     let accessToken = localStorage.getItem("falcon-control-token") || "";
     let current = null;
+    const defaultWelcome = "Welcome {name} to {group}! Please read the group rules and enjoy your stay.";
 
     async function api(path, options = {}) {
       const response = await fetch(path, {
@@ -68,7 +305,7 @@
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + accessToken, ...(options.headers || {}) }
       });
       const body = await response.json().catch(() => ({}));
-      if (response.status === 401) throw new Error("Access code is not valid. Enter the current code from Terminal.");
+      if (response.status === 401) throw new Error("Access code is not valid. Enter the current code from your private terminal/server logs.");
       if (!response.ok) throw new Error(body.error || "Could not save settings.");
       return body;
     }
@@ -77,6 +314,15 @@
       $("app").classList.add("hidden");
       $("login").style.display = "block";
       $("login-status").textContent = message;
+    }
+
+    function updatePreview() {
+      const raw = $("welcomeMessage").value;
+      $("message-count").textContent = raw.length + " / 500";
+      const preview = raw
+        .replaceAll("{name}", "Alex")
+        .replaceAll("{group}", "FALCON Community");
+      $("message-preview").textContent = preview || "Your welcome message preview will appear here.";
     }
 
     function showApp(settings) {
@@ -88,14 +334,19 @@
       $("welcomeMessage").value = settings.welcomeMessage || "";
       const connected = settings.connected === true;
       $("connection-dot").classList.toggle("on", connected);
-      $("connection-label").textContent = connected ? "WhatsApp connected" : "WhatsApp disconnected";
-      $("anti-status").textContent = "Anti-Link is " + (settings.antiLinkEnabled ? "ON" : "OFF") + ".";
-      $("welcome-status").textContent = "Welcome Message is " + (settings.welcomeEnabled ? "ON" : "OFF") + ".";
+      $("connection-label").textContent = connected ? "WhatsApp connected" : "WhatsApp offline";
+      $("anti-status").textContent = settings.antiLinkEnabled ? "Anti-Link protection is ON." : "Anti-Link protection is OFF.";
+      $("anti-status").classList.toggle("live", settings.antiLinkEnabled === true);
+      $("welcome-status").textContent = settings.welcomeEnabled ? "Welcome Message is ON." : "Welcome Message is OFF.";
+      $("welcome-status").classList.toggle("live", settings.welcomeEnabled === true);
+      updatePreview();
     }
 
     async function connect() {
       accessToken = $("token").value.trim();
-      if (!accessToken) { $("login-status").textContent = "Enter the access code from Terminal."; return; }
+      if (!accessToken) { $("login-status").textContent = "Enter the access code from your private terminal/server logs."; return; }
+      $("connect").disabled = true;
+      $("login-status").textContent = "Checking secure access…";
       try {
         const result = await api("/api/status");
         localStorage.setItem("falcon-control-token", accessToken);
@@ -103,20 +354,28 @@
       } catch (error) {
         localStorage.removeItem("falcon-control-token");
         showLogin(error.message);
+      } finally {
+        $("connect").disabled = false;
       }
     }
 
     async function refresh() {
+      const buttons = [$("refresh"), $("refresh-secondary")];
+      buttons.forEach(button => { if (button) button.disabled = true; });
       try {
         const result = await api("/api/status");
         showApp(result.settings);
-      } catch (error) { showLogin(error.message); }
+      } catch (error) {
+        showLogin(error.message);
+      } finally {
+        buttons.forEach(button => { if (button) button.disabled = false; });
+      }
     }
 
     async function saveToggle(key, value) {
       const input = $(key);
       const status = key === "antiLinkEnabled" ? $("anti-status") : $("welcome-status");
-      status.textContent = "Saving…";
+      status.textContent = "Saving your setting…";
       $("antiLinkEnabled").disabled = true;
       $("welcomeEnabled").disabled = true;
       try {
@@ -124,7 +383,7 @@
           method: "POST", body: JSON.stringify({ [key]: value })
         });
         showApp(result.settings);
-        status.textContent = result.message;
+        status.textContent = result.message || "Setting saved.";
       } catch (error) {
         if (current) input.checked = current[key] === true;
         status.textContent = error.message;
@@ -135,21 +394,33 @@
     }
 
     async function saveWelcome() {
-      $("welcome-status").textContent = "Saving…";
+      $("welcome-toast").textContent = "Saving your welcome message…";
+      $("save-welcome").disabled = true;
       try {
         const result = await api("/api/settings", {
           method: "POST",
           body: JSON.stringify({ welcomeMessage: $("welcomeMessage").value })
         });
         showApp(result.settings);
-        $("welcome-status").textContent = "Welcome message saved.";
-      } catch (error) { $("welcome-status").textContent = error.message; }
+        $("welcome-toast").textContent = "Welcome message saved successfully.";
+      } catch (error) {
+        $("welcome-toast").textContent = error.message;
+      } finally {
+        $("save-welcome").disabled = false;
+      }
     }
 
     $("connect").addEventListener("click", connect);
     $("token").addEventListener("keydown", event => { if (event.key === "Enter") connect(); });
     $("refresh").addEventListener("click", refresh);
+    $("refresh-secondary").addEventListener("click", refresh);
     $("save-welcome").addEventListener("click", saveWelcome);
+    $("welcomeMessage").addEventListener("input", updatePreview);
+    $("reset-preview").addEventListener("click", () => {
+      $("welcomeMessage").value = defaultWelcome;
+      updatePreview();
+      $("welcome-toast").textContent = "Preview reset. Press Save Message to apply it to the bot.";
+    });
     $("antiLinkEnabled").addEventListener("change", () => saveToggle("antiLinkEnabled", $("antiLinkEnabled").checked));
     $("welcomeEnabled").addEventListener("change", () => saveToggle("welcomeEnabled", $("welcomeEnabled").checked));
 
