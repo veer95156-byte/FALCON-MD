@@ -73,9 +73,43 @@ npm start -- replytest hello
 
 Commands are prefix-free: enter `menu`, not `.menu`.
 
-## WhatsApp integration
+## WhatsApp connection (unofficial)
 
-No WhatsApp connection is configured. The feature switches, Auto Reply rules, and commands above are dashboard previews, not active WhatsApp features. Unofficial WhatsApp Web automation can lead to account restrictions and may stop working when WhatsApp changes its service. Use supported, authorized integrations and follow the relevant platform terms.
+This repository includes an **optional Baileys connection**. Baileys is a community-maintained, unofficial WhatsApp Web library and is not affiliated with WhatsApp. Use it only with an account you control, for expected low-volume replies. Unofficial automation may stop working or lead to account restrictions. Do not use it for spam, bulk messaging, or messaging people who have not asked to hear from you.
+
+### Start it in GitHub Codespaces
+
+Requires Node.js 20 or newer.
+
+1. Open this repository in your Codespace and pull the new files:
+
+   ```bash
+   git pull --ff-only origin main
+   ```
+
+2. Install the added packages:
+
+   ```bash
+   npm install
+   ```
+
+3. Start the WhatsApp connection:
+
+   ```bash
+   npm run whatsapp
+   ```
+
+4. The first run prints a QR code **inside the Codespaces terminal**. On your phone, open WhatsApp → **Settings** → **Linked devices** → **Link a device**, then scan that QR from the screen.
+
+5. When the terminal says **FALCON MD connected to WhatsApp**, send `menu` or `ping` to the linked WhatsApp account to test it. Commands do not need a dot or prefix.
+
+6. Keep the Codespaces terminal running while you use the bot. Stop it with `Ctrl+C`. A Codespace that stops or sleeps will disconnect the bot; this is not 24/7 hosting.
+
+The bot currently replies only to recognized commands. Unknown messages are ignored. The dashboard's Auto Reply rules, Reply-to-every-message setting, group welcome, anti-link, sticker, and AI switches are still browser-only previews and are **not** connected to this WhatsApp process yet.
+
+### Session security
+
+Baileys saves account session keys in `.whatsapp-session/`. This folder is excluded by `.gitignore`; keep it private and never commit, upload, screenshot, or share its contents. Never share a QR code or pairing code with anyone. To unlink the bot, use WhatsApp → **Linked devices** and remove the linked session.
 
 ## Credentials and privacy
 
