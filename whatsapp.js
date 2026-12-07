@@ -193,6 +193,7 @@ async function updateControlSettings(patch) {
 }
 
 async function connectToWhatsApp() {
+  await mkdir(AUTH_DIR, { recursive: true });
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
   const sock = makeWASocket({
     auth: state,
