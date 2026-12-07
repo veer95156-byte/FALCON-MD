@@ -5,6 +5,7 @@ import { handleMessage, getCommandNames } from "../src/commands.js";
 test("menu command lists the FALCON MD demo commands", () => {
   const result = handleMessage("menu");
   assert.match(result, /FALCON MD/);
+  assert.match(result, /botname/);
   assert.match(result, /welcome/);
   assert.match(result, /antilink/);
   assert.match(result, /autoreply/);
@@ -16,6 +17,11 @@ test("commands are case-insensitive and ignore surrounding spaces", () => {
 
 test("help explains prefix-free command use", () => {
   assert.match(handleMessage("help"), /without a dot/i);
+});
+
+test("botname command reads the configured local bot name", () => {
+  assert.match(handleMessage("BOTNAME", { botName: "PRADEEP KMT" }), /PRADEEP KMT/);
+  assert.match(handleMessage("botname"), /FALCON MD/);
 });
 
 test("unavailable features are clearly marked as disconnected", () => {
@@ -53,4 +59,5 @@ test("known command list includes menu and ping", () => {
   const names = getCommandNames();
   assert.ok(names.includes("menu"));
   assert.ok(names.includes("ping"));
+  assert.ok(names.includes("botname"));
 });
