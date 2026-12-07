@@ -2,10 +2,11 @@
   "name": "falcon-md",
   "version": "1.0.0",
   "private": true,
-  "description": "FALCON MD command menu prototype",
+  "description": "FALCON MD prefix-free command system prototype",
   "type": "module",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"
