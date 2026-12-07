@@ -4,7 +4,7 @@ A prefix-free command-system prototype and browser console for a FALCON MD style
 
 ## Current status
 
-This project includes a local command demo, a browser dashboard, browser-local owner/bot settings, feature preview switches, and a custom Auto Reply rule tester. **It is not connected to WhatsApp**, does not read or send WhatsApp messages, and does not perform group moderation.
+This project includes a local command demo, a browser dashboard, and an optional unofficial Baileys WhatsApp connection. The live WhatsApp process currently supports prefix-free command replies and owner-only, per-group Anti-Link moderation. Other dashboard switches and Auto Reply rules remain local previews.
 
 ## Browser demo in GitHub Codespaces
 
@@ -69,7 +69,7 @@ npm start -- replytest hello
 | `features` | Lists all six local feature preview switches |
 | `autoreply` | Lists saved browser-local Auto Reply rules, reply-all setting and default response |
 | `replytest <sample message>` | Tests a sample message against trigger rules and the default reply |
-| `antilink`, `admin`, `sticker`, `aichat` | Shows each local preview switch state |
+| `antilink on/off/status` | Owner-only per-group Anti-Link control in the WhatsApp runtime |
 
 Commands are prefix-free: enter `menu`, not `.menu`.
 
@@ -101,11 +101,11 @@ Requires Node.js 20 or newer.
 
 4. The first run prints a QR code **inside the Codespaces terminal**. On your phone, open WhatsApp → **Settings** → **Linked devices** → **Link a device**, then scan that QR from the screen.
 
-5. When the terminal says **FALCON MD connected to WhatsApp**, send `menu` or `ping` to the linked WhatsApp account to test it. Commands do not need a dot or prefix.
+5. When the terminal says **FALCON MD connected to WhatsApp**, send `menu` or `ping` to the linked account from a different WhatsApp account to test command replies. Commands do not need a dot or prefix.
 
 6. Keep the Codespaces terminal running while you use the bot. Stop it with `Ctrl+C`. A Codespace that stops or sleeps will disconnect the bot; this is not 24/7 hosting.
 
-The bot currently replies only to recognized commands. Unknown messages are ignored. The dashboard's Auto Reply rules, Reply-to-every-message setting, group welcome, anti-link, sticker, and AI switches are still browser-only previews and are **not** connected to this WhatsApp process yet.
+The live process replies to recognized commands from other group members. The owner can control Anti-Link by sending `antilink on`, `antilink off`, or `antilink status` from the linked WhatsApp account inside the target group. Browser Auto Reply rules, Reply-to-every-message, group welcome, sticker, and AI controls remain dashboard-only previews.
 
 ### Group Anti-Link control
 
