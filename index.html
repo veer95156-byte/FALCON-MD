@@ -480,8 +480,8 @@
             : "No groups found or WhatsApp is not connected.";
         }
       } catch (error) {
-        $("inactive-summary").textContent = error.message;
         renderInactiveMembers([]);
+        $("inactive-summary").textContent = error.message;
       }
     }
 
@@ -499,8 +499,8 @@
         const result = await api("/api/inactivity/members?group=" + encodeURIComponent(groupJid));
         renderInactiveMembers(result.members || []);
       } catch (error) {
-        $("inactive-summary").textContent = error.message;
         renderInactiveMembers([]);
+        $("inactive-summary").textContent = error.message;
       } finally {
         $("load-inactive").disabled = false;
       }
