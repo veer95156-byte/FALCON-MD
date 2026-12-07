@@ -71,7 +71,7 @@ npm start -- replytest hello
 | `replytest <sample message>` | Tests a sample message against trigger rules and the default reply |
 | `antilink on/off/status` | Owner-only per-group Anti-Link control in the WhatsApp runtime |
 
-Commands are prefix-free: enter `menu`, not `.menu`.
+Commands are prefix-free: enter `menu`, not `.menu`. The WhatsApp menu is a premium formatted chat card; type `menu`, `hi`, `hello`, or `start` to show it. Use `groupmenu`, `toolsmenu`, and `ownermenu` for separate menu sections. WhatsApp does not let an unofficial bot place a floating overlay over the app screen.
 
 ## WhatsApp connection (unofficial)
 
