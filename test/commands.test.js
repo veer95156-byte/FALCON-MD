@@ -1,6 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleMessage, getCommandNames, matchAutoReply } from "../src/commands.js";
+import {
+  handleMessage,
+  getCommandNames,
+  matchAutoReply,
+  getAutoReplyResult
+} from "../src/commands.js";
+
+const activeAutoReply = {
+  features: { autoreply: true },
+  autoReplyAll: true,
+  autoReplyDefault: "Thanks for messaging us. We will reply soon."
+};
 
 test("menu command lists the FALCON MD demo commands", () => {
   const result = handleMessage("menu");
@@ -54,23 +65,65 @@ test("auto reply matcher safely handles empty input and bad rules", () => {
   assert.equal(matchAutoReply("hello", [{ trigger: "", reply: "Hi" }]), null);
 });
 
-test("autoreply command lists saved local rules and status", () => {
+test("reply-to-every-message uses the default for messages without a matching trigger", () => {
+  const result = getAutoReplyResult("Can somebody help me?", activeAutoReply);
+  assert.deepEqual(result, {
+    reply: "Thanks for messaging us. We will reply soon.",
+    source: "default"
+  });
+});
+
+test("a matching custom trigger takes priority over the all-message default", () => {
+  const settings = {
+    ...activeAutoReply,
+    autoReplyRules: [{ trigger: "hours", reply: "We are open 9 to 5." }]
+  };
+  assert.deepEqual(getAutoReplyResult("What are your HOURS?", settings), {
+    reply: "We are open 9 to 5.",
+    source: "rule"
+  });
+});
+
+test("all-message default does not run when its switch or Auto Reply feature is off", () => {
+  assert.equal(getAutoReplyResult("any message", { ...activeAutoReply, autoReplyAll: false }), null);
+  assert.equal(getAutoReplyResult("any message", {
+    ...activeAutoReply,
+    features: { autoreply: false }
+  }), null);
+  assert.equal(getAutoReplyResult("any message", { ...activeAutoReply, autoReplyDefault: " " }), null);
+});
+
+test("autoreply command lists saved rules and the all-message default", () => {
   const result = handleMessage("autoreply", {
-    features: { autoreply: true },
+    ...activeAutoReply,
     autoReplyRules: [{ trigger: "hello", reply: "Hi there!" }]
   });
   assert.match(result, /Auto Reply preview is ON/);
-  assert.match(result, /Saved local rules: 1/);
+  assert.match(result, /Reply to every message: ON/);
+  assert.match(result, /Saved trigger rules: 1/);
   assert.match(result, /hello/);
   assert.match(result, /not sent to WhatsApp/i);
 });
 
-test("replytest command tests sample text only against local rules", () => {
+test("replytest command previews a default reply when no trigger matches", () => {
+  const result = handleMessage("replytest no trigger in this message", activeAutoReply);
+  assert.match(result, /DEFAULT REPLY TO EVERY MESSAGE/);
+  assert.match(result, /Thanks for messaging us/);
+  assert.match(result, /Nothing was sent to WhatsApp/);
+});
+
+test("replytest command uses matching trigger reply before the default", () => {
   const settings = {
+    ...activeAutoReply,
     autoReplyRules: [{ trigger: "hours", reply: "We are open 9 to 5." }]
   };
+  assert.match(handleMessage("replytest what are your HOURS?", settings), /MATCHED TRIGGER REPLY/);
   assert.match(handleMessage("replytest what are your HOURS?", settings), /We are open 9 to 5/);
-  assert.match(handleMessage("replytest no matching text", settings), /No saved rule matched/);
+});
+
+test("replytest command reports when all-message mode is disabled", () => {
+  const settings = { ...activeAutoReply, autoReplyAll: false };
+  assert.match(handleMessage("replytest no matching text", settings), /Turn on Reply to every message/i);
   assert.match(handleMessage("replytest", settings), /Usage:/);
 });
 
