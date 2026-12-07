@@ -8,13 +8,14 @@
     "start": "node index.js",
     "whatsapp": "node whatsapp.js",
     "test": "node --test",
-    "whatsapp:pair": "node whatsapp.js --pair"
+    "whatsapp:pair": "node whatsapp.js --pair",
+    "postinstall": "node scripts/patch-baileys-lid-session.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "@whiskeysockets/baileys": "^7.1.0",
+    "@whiskeysockets/baileys": "7.1.1",
     "qrcode-terminal": "^0.12.0",
     "link-preview-js": "^3.0.0"
   }
