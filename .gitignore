@@ -6,3 +6,4 @@ npm-debug.log*
 .whatsapp-session/
 auth_info/
 .falcon-data/
+.whatsapp-session-pairing/
