@@ -12,7 +12,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { loadOrCreateControlToken, startControlPanel } from "./src/control-panel.js";
 import { InactivityTracker, normalizeMemberJid } from "./src/inactivity.js";
 import { extractMessageText, containsLink } from "./src/anti-link.js";
-import { findParticipantByJids } from "./src/jid.js";
+import { buildGroupDeleteKeys, findParticipantByJids } from "./src/jid.js";
 
 const PAIRING_MODE = process.argv.includes("--pair");
 const AUTH_DIR = process.env.WHATSAPP_AUTH_DIR ||
@@ -255,12 +255,41 @@ async function moderateGroupLink(sock, message) {
 
   const mentionJid = getMentionJid(sender, senderIds);
 
-  try {
-    await sock.sendMessage(jid, { delete: message.key });
-    console.log("[FALCON] Removed a non-admin link message from " + (metadata.subject || jid));
-  } catch (error) {
-    console.error("[FALCON] Could not remove link message:", error?.message ?? error);
-    console.error("[FALCON] Check that the bot is still a group admin and that the message key is valid.");
+  const deleteKeys = await buildGroupDeleteKeys(
+    message.key,
+    metadata,
+    sock.signalRepository?.lidMapping
+  );
+  let deleted = false;
+  let deleteError = null;
+
+  // Groups can address members by PN or LID. Try the group's preferred
+  // address first, then the alternate JID carried on the original message.
+  for (let index = 0; index < deleteKeys.length; index++) {
+    try {
+      await sock.sendMessage(jid, { delete: deleteKeys[index] });
+      deleted = true;
+      console.log(
+        "[FALCON] Removed a non-admin link message from " +
+        (metadata.subject || jid) +
+        " (address mode: " + (metadata.addressingMode || "message-key") +
+        ", key variant: " + (index + 1) + ")."
+      );
+      break;
+    } catch (error) {
+      deleteError = error;
+      console.warn(
+        "[FALCON] Link deletion attempt " + (index + 1) +
+        " did not succeed; trying the next available participant ID:",
+        error?.message ?? error
+      );
+    }
+  }
+
+  if (!deleted) {
+    console.error("[FALCON] Could not remove link message after trying all available participant IDs:",
+      deleteError?.message ?? deleteError ?? "No valid participant ID was available.");
+    console.error("[FALCON] Confirm the bot is a group admin and that WhatsApp permits message deletion in this group.");
     return false;
   }
 
