@@ -115,7 +115,8 @@ function participantMatches(participant, jid) {
     participant.id,
     participant.jid,
     participant.phoneNumber,
-    participant.lid
+    participant.lid,
+    participant.jid
   ].filter(Boolean);
   return candidates.some(candidate => normalizeJid(candidate) === normalizeJid(jid));
 }
@@ -184,10 +185,10 @@ async function getGroupMetadata(sock, jid) {
 }
 
 async function moderateGroupLink(sock, message) {
-  if (!settings.antiLinkEnabled) return false;
-
   const jid = message.key?.remoteJid;
   if (!jid?.endsWith("@g.us")) return false;
+
+  if (!settings.antiLinkEnabled) return false;
 
   const text = extractMessageText(message.message);
   if (!text || !containsLink(text)) return false;
@@ -226,13 +227,18 @@ async function moderateGroupLink(sock, message) {
     return false;
   }
 
-  const botIds = [sock.user?.id, sock.user?.lid, sock.user?.phoneNumber].filter(Boolean);
+  const botIds = [sock.user?.id, sock.user?.lid, sock.user?.phoneNumber, sock.user?.jid].filter(Boolean);
   const botParticipant = metadata.participants?.find(participant =>
     botIds.some(botId => participantMatches(participant, botId))
   );
 
+  if (!botParticipant) {
+    console.warn("[FALCON] Link detected, but the bot account could not be matched in the group's member list. Check WhatsApp LID/phone-number pairing and bot group membership.");
+    return false;
+  }
+
   if (!participantIsAdmin(botParticipant)) {
-    console.warn("[FALCON] Link detected, but the bot is not verified as a group admin. Promote the bot to admin; message left untouched.");
+    console.warn("[FALCON] Link detected, but the bot is not a group admin. Promote the bot to admin; message left untouched.");
     return false;
   }
 
@@ -378,6 +384,9 @@ async function connectToWhatsApp(dashboardInfo = null) {
       console.log("Live features: " +
         (settings.antiLinkEnabled ? "Anti-Link ON" : "Anti-Link OFF") + " · " +
         (settings.welcomeEnabled ? "Welcome ON" : "Welcome OFF"));
+      if (!settings.antiLinkEnabled) {
+        console.warn("[FALCON] Anti-Link is OFF. Turn it ON in the dashboard before testing links.");
+      }
 
       if (inactivityTracker) {
         try {
