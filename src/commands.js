@@ -1,4 +1,4 @@
-// Prefix-free command handlers shared by the local demo and WhatsApp runtime.
+// Prefix-free command handlers shared by the local browser demo and WhatsApp runtime.
 
 const featureLabels = {
   welcome: "Group Welcome",
@@ -11,7 +11,7 @@ const featureLabels = {
 
 function featurePreview(feature, settings = {}) {
   const enabled = settings?.features?.[feature] === true;
-  return `${featureLabels[feature]} preview is ${enabled ? "ON" : "OFF"}. This is a browser-only setting; no WhatsApp action is connected.`;
+  return `${featureLabels[feature]} browser preview is ${enabled ? "ON" : "OFF"}. This does not perform a WhatsApp action.`;
 }
 
 export function matchAutoReply(message, rules = []) {
@@ -47,53 +47,43 @@ export function getAutoReplyResult(message, settings = {}) {
 function premiumMenu(settings = {}) {
   const mode = settings?.botMode || "PRIVATE";
   return [
-    "╔════════════════════════════╗",
-    "║       ✦ FALCON MD ✦        ║",
-    "║      PREMIUM CONTROL       ║",
-    "╚════════════════════════════╝",
+    "╔════════════════════════════════╗",
+    "║          ✦ FALCON MD ✦         ║",
+    "║          SAFE CONTROL          ║",
+    "╚════════════════════════════════╝",
     "",
-    "       ⚡ YOUR WHATSAPP BOT",
-    "       🔰 MODE: " + mode,
+    "       🔒 MODE: " + mode + " ONLY",
     "",
-    "┏━━━ 01 • MAIN MENU ━━━┓",
-    "┃  menu      • Full menu",
+    "┏━━━ 01 • GENERAL ━━━┓",
+    "┃  menu      • Main menu",
     "┃  hi        • Open menu",
     "┃  help      • Command help",
     "┃  ping      • Connection test",
     "┃  about     • Bot information",
-    "┃  features  • Feature status",
-    "┗━━━━━━━━━━━━━━━━━━━━━┛",
+    "┃  botname   • Bot name",
+    "┃  owner     • Owner information",
+    "┃  features  • Live feature status",
+    "┃  safety    • Safety status",
+    "┗━━━━━━━━━━━━━━━━━━━┛",
     "",
-    "┏━━━ 02 • GROUP CONTROL ━━━┓",
-    "┃  groupmenu       • Group menu",
-    "┃  antilink on     • Enable Anti-Link",
-    "┃  antilink off    • Disable Anti-Link",
-    "┃  antilink status • Check status",
+    "┏━━━ 02 • OWNER CONTROL ━━━┓",
+    "┃  ownermenu    • Owner menu",
+    "┃  mode status • Check mode",
+    "┃  mode private • Keep PRIVATE mode",
     "┗━━━━━━━━━━━━━━━━━━━━━━━━━┛",
     "",
-    "┏━━━ 03 • BOT SETTINGS ━━━┓",
-    "┃  ownermenu       • Owner menu",
-    "┃  mode status     • Check bot mode",
-    "┃  mode private    • Private mode",
-    "┃  mode public     • Public mode",
+    "┏━━━ 03 • GROUP / TOOLS ━━━┓",
+    "┃  groupmenu • Group feature status",
+    "┃  toolsmenu • Tool feature status",
+    "┃  Automatic actions: OFF",
     "┗━━━━━━━━━━━━━━━━━━━━━━━━┛",
     "",
-    "┏━━━ 04 • EXTRA TOOLS ━━━┓",
-    "┃  toolsmenu   • Tools menu",
-    "┃  sticker     • Sticker preview",
-    "┃  aichat      • AI chat preview",
-    "┃  autoreply   • Auto Reply preview",
-    "┃  replytest   • Test a reply",
-    "┃  welcome     • Welcome preview",
-    "┃  admin       • Admin preview",
-    "┗━━━━━━━━━━━━━━━━━━━━━━━┛",
-    "",
-    "✦ Send any command exactly as shown.",
-    "✦ No dot or prefix is required.",
-    "✦ Owner controls stay private.",
+    "✦ No prefix or dot is required.",
+    "✦ Only commands from the linked account are processed.",
+    "✦ No auto-replies, public mode, message deletion, or bulk sending.",
     settings?.whatsappRuntime === true
       ? "✅ FALCON MD is connected."
-      : "◉ Local dashboard preview."
+      : "◉ Local browser demo."
   ].join("\n");
 }
 
@@ -119,33 +109,35 @@ const commands = {
   hello: settings => premiumMenu(settings),
   start: settings => premiumMenu(settings),
   mainmenu: settings => premiumMenu(settings),
-  groupmenu: () => sectionMenu("GROUP CONTROL", [
-    "antilink on — enable link removal",
-    "antilink off — disable link removal",
-    "antilink status — check current group setting",
-    "welcome — welcome-message preview",
-    "admin — admin-tools preview",
-    "Note: Anti-Link works only where the bot is a group admin."
+
+  groupmenu: () => sectionMenu("GROUP CONTROL — SAFE STATUS", [
+    "Automatic group moderation: DISABLED",
+    "Anti-Link deletion: DISABLED",
+    "Member removal/admin actions: NOT AVAILABLE",
+    "No group messages are changed by FALCON MD."
   ]),
-  toolsmenu: () => sectionMenu("EXTRA TOOLS", [
-    "sticker — sticker-tools preview",
-    "aichat — AI-chat preview",
-    "autoreply — browser-only Auto Reply preview",
-    "replytest text — test a saved reply",
-    "welcome — welcome-message preview"
+
+  toolsmenu: () => sectionMenu("TOOLS — AVAILABILITY", [
+    "Sticker tools: browser preview only",
+    "AI chat: not connected",
+    "Auto Reply: browser preview only",
+    "Welcome message: browser preview only",
+    "These tools do not run in WhatsApp."
   ]),
+
   ownermenu: () => sectionMenu("OWNER CONTROL", [
     "mode status — show current mode",
-    "mode private — only owner commands",
-    "mode public — allow general commands",
-    "botname — show bot name",
-    "owner — owner information"
+    "mode private — keep PRIVATE mode",
+    "PUBLIC mode is disabled.",
+    "Only the linked account can run live commands."
   ]),
 
   help: () =>
-    "Type commands without a dot. Try: menu, ping, botname, owner, about, features, mode status, antilink status, autoreply, or replytest hello.",
+    "Use commands without a dot or prefix. Live commands: menu, ping, botname, owner, about, features, safety, mode status. Advanced tools are browser previews only and are disabled in WhatsApp.",
 
-  ping: settings => settings?.whatsappRuntime === true ? "Pong! FALCON MD is connected to WhatsApp." : "Pong! FALCON MD command demo is running.",
+  ping: settings => settings?.whatsappRuntime === true
+    ? "Pong! FALCON MD is connected to WhatsApp in PRIVATE mode."
+    : "Pong! FALCON MD browser command demo is running.",
 
   botname: settings =>
     `Bot name: ${settings?.botName?.trim() || "FALCON MD"} (${settings?.whatsappRuntime === true ? "server setting" : "browser-local setting only"}).`,
@@ -160,29 +152,55 @@ const commands = {
   about: settings => {
     const name = settings?.botName?.trim() || "FALCON MD";
     return settings?.whatsappRuntime === true
-      ? `${name} is running as a WhatsApp-linked command bot. Only recognized commands receive replies.`
-      : `${name} is currently a local command-system prototype. It is not connected to WhatsApp.`;
+      ? `${name} is an owner-controlled WhatsApp command bot. Other accounts do not trigger replies.`
+      : `${name} is a local command-system prototype. It is not connected to WhatsApp.`;
   },
 
-  features: settings => [
-    "FALCON MD — LOCAL FEATURE SETTINGS",
-    ...Object.entries(featureLabels).map(([key, label]) =>
-      key === "antilink" && settings?.whatsappRuntime === true
-        ? "Anti-Link: per-group setting (use antilink status)"
-        : `${label}: ${settings?.features?.[key] === true ? "ON" : "OFF"}`
-    ),
-    "",
-    settings?.whatsappRuntime === true
-      ? "Anti-Link is a live per-group control; other feature switches are dashboard previews."
-      : "These are dashboard previews only; no WhatsApp actions are connected."
-  ].join("\n"),
+  safety: settings => settings?.whatsappRuntime === true
+    ? [
+        "FALCON MD SAFETY STATUS",
+        "Access: PRIVATE / linked account only",
+        "Automatic replies: OFF",
+        "PUBLIC mode: DISABLED",
+        "Anti-Link deletion: OFF",
+        "Group/admin actions: OFF",
+        "Bulk messaging: NOT AVAILABLE",
+        "Media and AI tools: NOT CONNECTED",
+        "",
+        "Note: Baileys is unofficial. These settings reduce automated activity but cannot guarantee that WhatsApp will never restrict an account."
+      ].join("\n")
+    : [
+        "FALCON MD BROWSER DEMO",
+        "This page is not connected to WhatsApp.",
+        "All feature toggles and reply tests are local previews only."
+      ].join("\n"),
 
+  features: settings => settings?.whatsappRuntime === true
+    ? [
+        "FALCON MD — LIVE FEATURE STATUS",
+        "Owner commands: ON",
+        "PRIVATE mode: ON",
+        "Automatic replies: OFF",
+        "Anti-Link deletion: OFF",
+        "Group/admin actions: OFF",
+        "Sticker / AI tools: NOT CONNECTED"
+      ].join("\n")
+    : [
+        "FALCON MD — LOCAL FEATURE PREVIEWS",
+        ...Object.entries(featureLabels).map(([key, label]) =>
+          `${label}: ${settings?.features?.[key] === true ? "ON" : "OFF"}`
+        ),
+        "",
+        "Browser preview only; no WhatsApp actions are connected."
+      ].join("\n"),
+
+  // The commands below remain available only in the local browser simulator.
   welcome: settings => {
     const template = settings?.welcomeMessage?.trim();
     const state = settings?.features?.welcome === true ? "ON" : "OFF";
     return template
-      ? `Group Welcome preview is ${state}:\n${template}\n\nPreview only. This message is not sent to WhatsApp.`
-      : `Group Welcome preview is ${state}. Set a welcome template in Owner & Bot Settings. This message is not sent to WhatsApp.`;
+      ? `Group Welcome browser preview is ${state}:\n${template}\n\nPreview only. This message is not sent to WhatsApp.`
+      : `Group Welcome browser preview is ${state}. Set a welcome template in Owner & Bot Settings. Nothing is sent to WhatsApp.`;
   },
 
   autoreply: settings => {
@@ -194,7 +212,7 @@ const commands = {
       ? rules.map((rule, index) => `${index + 1}. When message contains "${rule.trigger}" → "${rule.reply}"`)
       : ["No custom trigger rules saved yet."];
     return [
-      `Auto Reply preview is ${state}.`,
+      `Auto Reply browser preview is ${state}.`,
       `Reply to every message: ${replyAll}`,
       `Default reply: ${defaultReply}`,
       `Saved trigger rules: ${rules.length}`,
@@ -205,16 +223,14 @@ const commands = {
   },
 
   replytest: (settings, sampleMessage) => {
-    if (!sampleMessage.trim()) {
-      return "Usage: replytest <sample message>. This tests local auto-reply settings only.";
-    }
+    if (!sampleMessage.trim()) return "Usage: replytest <sample message>. This tests local browser preview settings only.";
     const result = getAutoReplyResult(sampleMessage, settings);
     if (!result) {
       return settings?.features?.autoreply !== true
-        ? "Auto Reply is OFF. Turn it ON in Feature Preview Switches first."
-        : `No reply is configured for: ${sampleMessage}. Turn on Reply to every message or add a trigger rule.`;
+        ? "Auto Reply browser preview is OFF. Turn it ON in Feature Preview Switches first."
+        : `No reply is configured for: ${sampleMessage}.`;
     }
-    const source = result.source === "rule" ? "MATCHED TRIGGER REPLY" : "DEFAULT REPLY TO EVERY MESSAGE";
+    const source = result.source === "rule" ? "MATCHED TRIGGER REPLY" : "DEFAULT REPLY PREVIEW";
     return `Sample message: ${sampleMessage}\n${source}: ${result.reply}\n\nPreview only. Nothing was sent to WhatsApp.`;
   },
 
@@ -225,7 +241,7 @@ const commands = {
 };
 
 export function handleMessage(input, settings = {}) {
-  const parts = String(input ?? "").trim().toLowerCase().split(/\s+/);
+  const parts = String(input ?? "").trim().toLowerCase().split(/\\s+/);
   const command = parts.shift();
   if (!command) return null;
 
