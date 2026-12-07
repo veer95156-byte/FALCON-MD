@@ -107,6 +107,16 @@ Requires Node.js 20 or newer.
 
 The bot currently replies only to recognized commands. Unknown messages are ignored. The dashboard's Auto Reply rules, Reply-to-every-message setting, group welcome, anti-link, sticker, and AI switches are still browser-only previews and are **not** connected to this WhatsApp process yet.
 
+### Group Anti-Link control
+
+The live WhatsApp process currently supports one group-moderation feature: **Anti-Link**. In the target group, send these commands from the same WhatsApp account that is linked to FALCON MD:
+
+- `antilink on` — enable link removal for that group.
+- `antilink off` — disable link removal for that group.
+- `antilink status` — check that group's setting.
+
+Only commands sent from the linked account can change the setting; ordinary group members cannot toggle it. FALCON MD must be a group admin to remove messages. When enabled, links posted by non-admin members are deleted; group admins may still share links. This setting is stored per group in `.falcon-data/groups.json` and is not controlled by the browser dashboard.
+
 ### Session security
 
 Baileys saves account session keys in `.whatsapp-session/`. This folder is excluded by `.gitignore`; keep it private and never commit, upload, screenshot, or share its contents. Never share a QR code or pairing code with anyone. To unlink the bot, use WhatsApp → **Linked devices** and remove the linked session.
