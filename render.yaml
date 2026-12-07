@@ -7,7 +7,7 @@ services:
     numInstances: 1
     buildCommand: npm install
     startCommand: npm run whatsapp:pair
-    autoDeployTrigger: off
+    autoDeployTrigger: 'off'
     healthCheckPath: /
     disk:
       name: falcon-md-data
