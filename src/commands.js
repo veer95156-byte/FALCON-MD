@@ -44,7 +44,7 @@ const commands = {
     const template = settings?.welcomeMessage?.trim();
     return template
       ? `Saved welcome template (preview only):\n${template}\n\nThis message is not sent to WhatsApp.`
-      : "Set a welcome template in Owner & Bot Settings. This is only a browser preview; WhatsApp is not connected.";
+      : "Set a welcome template in Owner & Bot Settings. Preview only; this message is not sent to WhatsApp because WhatsApp is not connected.";
   },
 
   antilink: () => notConnected,
