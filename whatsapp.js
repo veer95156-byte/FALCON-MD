@@ -169,6 +169,10 @@ async function moderateGroupLink(sock, message, text) {
   const sender = metadata.participants?.find(participant =>
     participantMatches(participant, senderJid)
   );
+  if (!senderJid || !sender) {
+    console.error("[FALCON] Could not verify the link sender's group role; leaving the message untouched.");
+    return false;
+  }
 
   // Group admins may still share links.
   if (participantIsAdmin(sender)) return false;
