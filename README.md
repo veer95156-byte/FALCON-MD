@@ -41,7 +41,17 @@ For the current linked WhatsApp account, do **not** pair it on a second VM while
 - Edit the welcome text in Chrome. Use `{name}` for the joined member and `{group}` for the group name.
 - Welcome text is limited to 500 characters.
 
-No public command mode, bulk messaging, Auto Reply, AI / Sticker tools, or other group admin automation is enabled.
+### Inactive Members Manager
+- Tracks message activity separately for each group.
+- Marks non-admin group members inactive after **5 full days** without an observed message.
+- Admins and the bot account are excluded from the inactive list.
+- Sends a Hindi reminder to selected members before removal.
+- Lets the owner manually select and remove up to **10 warned members at a time** after a separate dashboard confirmation.
+- The bot must be a group admin to remove members.
+- Existing members' tracking starts when the tracker is first enabled; new members' tracking starts when they join.
+- If the bot is disconnected for more than 5 minutes, the baseline is reset when it reconnects so downtime is not counted as member inactivity.
+
+No public command mode, bulk messaging, Auto Reply, AI / Sticker tools, automatic member removal, or other group admin automation is enabled.
 
 ## Run an existing paired bot in GitHub Codespaces
 
