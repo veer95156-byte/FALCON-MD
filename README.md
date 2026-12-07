@@ -105,7 +105,7 @@ Requires Node.js 20 or newer.
 
 6. Keep the Codespaces terminal running while you use the bot. Stop it with `Ctrl+C`. A Codespace that stops or sleeps will disconnect the bot; this is not 24/7 hosting.
 
-The live process replies to recognized commands from other group members. The owner can control Anti-Link by sending `antilink on`, `antilink off`, or `antilink status` from the linked WhatsApp account inside the target group. Browser Auto Reply rules, Reply-to-every-message, group welcome, sticker, and AI controls remain dashboard-only previews.
+The live process starts in PRIVATE mode and ignores non-owner commands. In PUBLIC mode, members can use the regular commands listed below. The owner can control Anti-Link by sending `antilink on`, `antilink off`, or `antilink status` from the linked WhatsApp account inside the target group. Browser Auto Reply rules, Reply-to-every-message, group welcome, sticker, and AI controls remain dashboard-only previews.
 
 ### PRIVATE / PUBLIC mode and owner commands
 
