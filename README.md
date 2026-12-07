@@ -1,6 +1,6 @@
 # FALCON MD
 
-A small owner-controlled WhatsApp command bot with a separate local browser demo.
+A small owner-controlled WhatsApp command bot with an authenticated live Chrome control panel.
 
 ## Live WhatsApp behavior
 
