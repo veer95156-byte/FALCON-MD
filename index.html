@@ -4,68 +4,50 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1511">
-  <title>FALCON MD — Live Control Panel</title>
+  <title>FALCON MD — Group Controls</title>
   <style>
-    :root{color-scheme:dark;--bg:#08110d;--panel:#101f17;--line:rgba(210,230,203,.13);--text:#f0f3e9;--muted:#9bac9c;--green:#b8ce91;--gold:#ddc18a;--red:#e39b8c;--shadow:0 22px 60px rgba(0,0,0,.25)}
+    :root{color-scheme:dark;--bg:#08110d;--line:rgba(210,230,203,.13);--text:#f0f3e9;--muted:#9bac9c;--green:#b8ce91;--gold:#ddc18a;--red:#e39b8c;--shadow:0 22px 60px rgba(0,0,0,.25)}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% -10%,rgba(108,142,83,.2),transparent 34%),linear-gradient(145deg,#0a1710,#08110d 65%,#101b14);font:14px/1.5 Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif;color:var(--text)}
-    button,input{font:inherit}.shell{width:min(980px,calc(100% - 28px));margin:auto;padding:30px 0 45px}
-    .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px}.brand{display:flex;align-items:center;gap:13px}.mark{width:48px;height:48px;border:1px solid rgba(221,193,138,.6);border-radius:14px;display:grid;place-items:center;color:var(--gold);font-size:22px;font-weight:900;background:linear-gradient(145deg,#263d2a,#102018)}.brand h1{margin:0;font-size:18px;letter-spacing:.16em}.brand p{margin:3px 0 0;color:var(--muted);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
-    .pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:11px;white-space:nowrap}.pill.good{border-color:rgba(184,206,145,.3);color:var(--green)}.hero{padding:23px 24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(125deg,rgba(23,45,31,.96),rgba(13,28,19,.96));box-shadow:var(--shadow);margin-bottom:16px}.eyebrow{color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}.hero h2{font-size:clamp(24px,4vw,32px);line-height:1.12;margin:8px 0}.hero p{color:var(--muted);margin:0;max-width:620px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(150deg,rgba(19,38,27,.97),rgba(12,25,18,.97));padding:19px}.card h3{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}.sub{color:var(--muted);font-size:12px;margin:0 0 16px}.toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line)}.toggle:first-of-type{border-top:0}.toggle strong{display:block;font-size:13px}.toggle small{display:block;color:var(--muted);font-size:11px;margin-top:3px;max-width:390px}
+    button,input,textarea{font:inherit}.shell{width:min(900px,calc(100% - 28px));margin:auto;padding:30px 0 45px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px}.brand{display:flex;align-items:center;gap:13px}.mark{width:48px;height:48px;border:1px solid rgba(221,193,138,.6);border-radius:14px;display:grid;place-items:center;color:var(--gold);font-size:22px;font-weight:900;background:linear-gradient(145deg,#263d2a,#102018)}.brand h1{margin:0;font-size:18px;letter-spacing:.16em}.brand p{margin:3px 0 0;color:var(--muted);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+    .pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:11px}.pill.good{border-color:rgba(184,206,145,.3);color:var(--green)}.statusline{display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:#89958b}.dot.on{background:#a9cb82;box-shadow:0 0 12px rgba(169,203,130,.5)}
+    .hero{padding:23px 24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(125deg,rgba(23,45,31,.96),rgba(13,28,19,.96));box-shadow:var(--shadow);margin-bottom:16px}.eyebrow{color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}.hero h2{font-size:clamp(24px,4vw,32px);line-height:1.12;margin:8px 0}.hero p{color:var(--muted);margin:0;max-width:650px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(150deg,rgba(19,38,27,.97),rgba(12,25,18,.97));padding:20px}.card h3{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}.sub{color:var(--muted);font-size:12px;margin:0 0 17px}
+    .toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 0;border-top:1px solid var(--line)}.toggle:first-of-type{border-top:0}.toggle strong{display:block;font-size:13px}.toggle small{display:block;color:var(--muted);font-size:11px;margin-top:3px;max-width:390px}
     .switch{position:relative;width:49px;height:28px;flex:0 0 auto}.switch input{opacity:0;width:0;height:0}.track{position:absolute;inset:0;border-radius:30px;background:#3a4940;border:1px solid #59695c;transition:.2s;cursor:pointer}.track:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;border-radius:50%;background:#e9eee2;transition:.2s}.switch input:checked+.track{background:#627b4e;border-color:#9ab479}.switch input:checked+.track:before{transform:translateX(21px);background:#fff}.switch input:focus-visible+.track{outline:2px solid var(--gold);outline-offset:3px}
-    .field{display:flex;flex-direction:column;gap:6px;margin:12px 0}.field label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.13em;text-transform:uppercase}.field input{width:100%;border:1px solid var(--line);border-radius:10px;background:#09150e;color:var(--text);padding:11px 12px;outline:none}.field input:focus{border-color:var(--green)}.btn{border:1px solid rgba(221,193,138,.35);border-radius:10px;padding:10px 15px;background:linear-gradient(130deg,#dfc58f,#b8ca94);color:#1b2418;font-weight:850;font-size:11px;letter-spacing:.06em;cursor:pointer}.btn.secondary{background:transparent;color:var(--text);border-color:var(--line)}.btn:disabled{opacity:.5;cursor:wait}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.safe-list{display:grid;grid-template-columns:1fr 1fr;gap:9px}.safe-item{padding:11px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:11px}.safe-item b{display:block;color:var(--red);font-size:10px;letter-spacing:.08em;margin-bottom:3px}.shortcuts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.shortcut{border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:rgba(4,13,8,.25);font-size:11px;color:var(--muted)}.shortcut code{color:var(--green);font-weight:800;margin-right:7px}.note{font-size:11px;color:var(--muted);margin:14px 0 0}.statusline{display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:#89958b}.dot.on{background:#a9cb82;box-shadow:0 0 12px rgba(169,203,130,.5)}.toast{min-height:20px;color:var(--green);font-size:11px;margin-top:11px}.locked{display:none;max-width:450px;margin:10vh auto;padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow)}.locked h2{margin:0 0 6px}.locked p{color:var(--muted);font-size:12px}.hidden{display:none!important}.footer{text-align:center;color:#718477;font-size:10px;letter-spacing:.1em;margin-top:22px}
-    @media(max-width:700px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.safe-list{grid-template-columns:1fr 1fr}.shortcuts{grid-template-columns:1fr 1fr}.hero{padding:19px}.shell{width:min(100% - 20px,620px);padding-top:18px}}
+    .field{display:flex;flex-direction:column;gap:7px;margin:13px 0}.field label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.13em;text-transform:uppercase}.field textarea{width:100%;min-height:128px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:#09150e;color:var(--text);padding:12px;outline:none;line-height:1.6}.field textarea:focus{border-color:var(--green)}.btn{border:1px solid rgba(221,193,138,.35);border-radius:10px;padding:10px 15px;background:linear-gradient(130deg,#dfc58f,#b8ca94);color:#1b2418;font-weight:850;font-size:11px;letter-spacing:.06em;cursor:pointer}.btn.secondary{background:transparent;color:var(--text);border-color:var(--line)}.btn:disabled{opacity:.5;cursor:wait}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+    .note{font-size:11px;color:var(--muted);margin:13px 0 0}.token-note{font-size:11px;color:var(--muted);margin-top:10px}.toast{min-height:20px;color:var(--green);font-size:11px;margin-top:11px}.locked{display:none;max-width:450px;margin:10vh auto;padding:24px;border:1px solid var(--line);border-radius:18px;background:#101f17;box-shadow:var(--shadow)}.locked h2{margin:0 0 6px}.locked p{color:var(--muted);font-size:12px}.hidden{display:none!important}.footer{text-align:center;color:#718477;font-size:10px;letter-spacing:.1em;margin-top:22px}.symbols{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.tag{font-size:10px;color:#c8d8b6;padding:6px 9px;border:1px solid var(--line);border-radius:8px}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.hero{padding:19px}.shell{width:min(100% - 20px,620px);padding-top:18px}}
   </style>
 </head>
 <body>
   <main class="shell hidden" id="app">
     <header class="top">
-      <div class="brand"><div class="mark">F</div><div><h1>FALCON MD</h1><p>Live Control Panel</p></div></div>
-      <div class="pill good statusline"><span class="dot" id="connection-dot"></span><span id="connection-label">Checking connection</span><span>·</span><span>PRIVATE</span></div>
+      <div class="brand"><div class="mark">F</div><div><h1>FALCON MD</h1><p>Group Controls</p></div></div>
+      <div class="pill good statusline"><span class="dot" id="connection-dot"></span><span id="connection-label">Checking WhatsApp</span><span>·</span><span>PRIVATE</span></div>
     </header>
     <section class="hero">
       <div class="eyebrow">Owner dashboard</div>
-      <h2>Control your bot from Chrome.</h2>
-      <p>Changes here are saved by the running WhatsApp process. Only your linked account can use bot commands. This panel does not enable public mode or automatic group actions.</p>
+      <h2>Only the two features you asked for.</h2>
+      <p>Turn Anti-Link and Welcome Message ON/OFF here. These settings are applied by the running WhatsApp bot and saved for the next restart.</p>
+      <div class="symbols"><span class="tag">01 · ANTI-LINK</span><span class="tag">02 · WELCOME MESSAGE</span><span class="tag">PRIVATE ACCESS</span></div>
     </section>
     <div class="grid">
       <section class="card">
-        <h3>Bot controls</h3><p class="sub">Switch live command responses ON or OFF.</p>
-        <div class="toggle"><div><strong>Bot commands</strong><small>Master switch. OFF means the bot will not reply to commands.</small></div><label class="switch"><input type="checkbox" id="botEnabled"><span class="track"></span></label></div>
-        <div class="toggle"><div><strong>Menus & shortcuts</strong><small>Controls m, menu, g, t, o and menu sections.</small></div><label class="switch"><input type="checkbox" id="menuEnabled"><span class="track"></span></label></div>
-        <div class="toggle"><div><strong>Info commands</strong><small>Controls h, p, a, bn, ow, f, s and their full commands.</small></div><label class="switch"><input type="checkbox" id="infoEnabled"><span class="track"></span></label></div>
-        <div class="toast" id="toggle-status" aria-live="polite"></div>
+        <h3>Anti-Link</h3><p class="sub">Group link moderation control.</p>
+        <div class="toggle"><div><strong>Anti-Link protection</strong><small>ON: removes detected link messages from non-admin members in groups. Admins are exempt. The bot must also be a group admin.</small></div><label class="switch"><input type="checkbox" id="antiLinkEnabled"><span class="track"></span></label></div>
+        <p class="note">This switch applies to all groups where the bot is present. If the sender role or bot admin status cannot be verified, the message is left untouched.</p>
+        <div class="toast" id="anti-status" aria-live="polite"></div>
       </section>
       <section class="card">
-        <h3>Bot identity</h3><p class="sub">Change the names shown in bot replies.</p>
-        <div class="field"><label for="botName">Bot display name</label><input id="botName" maxlength="48" placeholder="FALCON MD"></div>
-        <div class="field"><label for="ownerName">Owner display name</label><input id="ownerName" maxlength="48" placeholder="Owner name"></div>
-        <div class="actions"><button class="btn" id="save-profile">SAVE CHANGES</button><button class="btn secondary" id="refresh">REFRESH</button></div>
-        <div class="toast" id="profile-status" aria-live="polite"></div>
-      </section>
-      <section class="card">
-        <h3>Quick shortcuts</h3><p class="sub">Use these in WhatsApp from your linked account.</p>
-        <div class="shortcuts">
-          <div class="shortcut"><code>m</code>Main menu</div><div class="shortcut"><code>g</code>Group status</div><div class="shortcut"><code>t</code>Tools</div>
-          <div class="shortcut"><code>o</code>Owner menu</div><div class="shortcut"><code>h</code>Help</div><div class="shortcut"><code>p</code>Ping</div>
-          <div class="shortcut"><code>a</code>About</div><div class="shortcut"><code>bn</code>Bot name</div><div class="shortcut"><code>ow</code>Owner info</div>
-          <div class="shortcut"><code>f</code>Features</div><div class="shortcut"><code>s</code>Safety</div><div class="shortcut"><code>ms</code>Mode status</div>
-        </div>
-        <p class="note">Shortcuts have no dot or prefix. <b>mp</b> keeps the bot in PRIVATE mode.</p>
-      </section>
-      <section class="card">
-        <h3>Disabled for account safety</h3><p class="sub">These are intentionally unavailable in the live WhatsApp bot.</p>
-        <div class="safe-list">
-          <div class="safe-item"><b>DISABLED</b>PUBLIC mode</div>
-          <div class="safe-item"><b>DISABLED</b>Auto Reply</div>
-          <div class="safe-item"><b>DISABLED</b>Anti-Link deletion</div>
-          <div class="safe-item"><b>DISABLED</b>Bulk messaging</div>
-          <div class="safe-item"><b>NOT CONNECTED</b>AI / Sticker tools</div>
-          <div class="safe-item"><b>DISABLED</b>Group admin actions</div>
-        </div>
-        <p class="note">Baileys is unofficial. These limits reduce automated activity but cannot guarantee that WhatsApp will never restrict an account.</p>
+        <h3>Welcome Message</h3><p class="sub">Send a greeting when a new member joins a group.</p>
+        <div class="toggle"><div><strong>Welcome message</strong><small>ON: sends the text below when a member is added to a group.</small></div><label class="switch"><input type="checkbox" id="welcomeEnabled"><span class="track"></span></label></div>
+        <div class="field"><label for="welcomeMessage">Welcome text</label><textarea id="welcomeMessage" maxlength="500" placeholder="Welcome {name} to {group}! Please read the group rules."></textarea></div>
+        <p class="note">Use <b>{name}</b> for the new member and <b>{group}</b> for the group name. Maximum 500 characters.</p>
+        <div class="actions"><button class="btn" id="save-welcome">SAVE WELCOME MESSAGE</button><button class="btn secondary" id="refresh">REFRESH</button></div>
+        <div class="toast" id="welcome-status" aria-live="polite"></div>
       </section>
     </div>
-    <div class="footer">FALCON MD · SECURE OWNER CONTROL · PRIVATE MODE</div>
+    <div class="footer">FALCON MD · ANTI-LINK + WELCOME · PRIVATE MODE</div>
   </main>
 
   <section class="locked" id="login">
@@ -101,13 +83,14 @@
       current = settings;
       $("login").style.display = "none";
       $("app").classList.remove("hidden");
-      for (const key of ["botEnabled", "menuEnabled", "infoEnabled"]) $(key).checked = settings[key] === true;
-      $("botName").value = settings.botName || "";
-      $("ownerName").value = settings.ownerName || "";
+      $("antiLinkEnabled").checked = settings.antiLinkEnabled === true;
+      $("welcomeEnabled").checked = settings.welcomeEnabled === true;
+      $("welcomeMessage").value = settings.welcomeMessage || "";
       const connected = settings.connected === true;
       $("connection-dot").classList.toggle("on", connected);
       $("connection-label").textContent = connected ? "WhatsApp connected" : "WhatsApp disconnected";
-      $("toggle-status").textContent = "Settings loaded from the running bot.";
+      $("anti-status").textContent = "Anti-Link is " + (settings.antiLinkEnabled ? "ON" : "OFF") + ".";
+      $("welcome-status").textContent = "Welcome Message is " + (settings.welcomeEnabled ? "ON" : "OFF") + ".";
     }
 
     async function connect() {
@@ -127,46 +110,48 @@
       try {
         const result = await api("/api/status");
         showApp(result.settings);
-        $("profile-status").textContent = "Latest settings loaded.";
       } catch (error) { showLogin(error.message); }
     }
 
     async function saveToggle(key, value) {
-      $("toggle-status").textContent = "Saving…";
-      for (const id of ["botEnabled", "menuEnabled", "infoEnabled"]) $(id).disabled = true;
+      const input = $(key);
+      const status = key === "antiLinkEnabled" ? $("anti-status") : $("welcome-status");
+      status.textContent = "Saving…";
+      $("antiLinkEnabled").disabled = true;
+      $("welcomeEnabled").disabled = true;
       try {
         const result = await api("/api/settings", {
           method: "POST", body: JSON.stringify({ [key]: value })
         });
         showApp(result.settings);
-        $("toggle-status").textContent = result.message;
+        status.textContent = result.message;
       } catch (error) {
-        if (current) $(key).checked = current[key] === true;
-        $("toggle-status").textContent = error.message;
+        if (current) input.checked = current[key] === true;
+        status.textContent = error.message;
       } finally {
-        for (const id of ["botEnabled", "menuEnabled", "infoEnabled"]) $(id).disabled = false;
+        $("antiLinkEnabled").disabled = false;
+        $("welcomeEnabled").disabled = false;
       }
     }
 
-    async function saveProfile() {
-      $("profile-status").textContent = "Saving…";
+    async function saveWelcome() {
+      $("welcome-status").textContent = "Saving…";
       try {
         const result = await api("/api/settings", {
           method: "POST",
-          body: JSON.stringify({ botName: $("botName").value.trim(), ownerName: $("ownerName").value.trim() })
+          body: JSON.stringify({ welcomeMessage: $("welcomeMessage").value })
         });
         showApp(result.settings);
-        $("profile-status").textContent = result.message;
-      } catch (error) { $("profile-status").textContent = error.message; }
+        $("welcome-status").textContent = "Welcome message saved.";
+      } catch (error) { $("welcome-status").textContent = error.message; }
     }
 
     $("connect").addEventListener("click", connect);
     $("token").addEventListener("keydown", event => { if (event.key === "Enter") connect(); });
     $("refresh").addEventListener("click", refresh);
-    $("save-profile").addEventListener("click", saveProfile);
-    for (const key of ["botEnabled", "menuEnabled", "infoEnabled"]) {
-      $(key).addEventListener("change", () => saveToggle(key, $(key).checked));
-    }
+    $("save-welcome").addEventListener("click", saveWelcome);
+    $("antiLinkEnabled").addEventListener("change", () => saveToggle("antiLinkEnabled", $("antiLinkEnabled").checked));
+    $("welcomeEnabled").addEventListener("change", () => saveToggle("welcomeEnabled", $("welcomeEnabled").checked));
 
     if (accessToken) {
       api("/api/status").then(result => showApp(result.settings)).catch(error => showLogin(error.message));
