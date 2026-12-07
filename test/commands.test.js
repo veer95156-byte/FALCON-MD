@@ -1,14 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleMessage, getCommandNames } from "../src/commands.js";
+import { handleMessage, getCommandNames, matchAutoReply } from "../src/commands.js";
 
 test("menu command lists the FALCON MD demo commands", () => {
   const result = handleMessage("menu");
   assert.match(result, /FALCON MD/);
   assert.match(result, /features/);
-  assert.match(result, /welcome/);
-  assert.match(result, /antilink/);
   assert.match(result, /autoreply/);
+  assert.match(result, /replytest/);
 });
 
 test("commands are case-insensitive and ignore surrounding spaces", () => {
@@ -37,7 +36,42 @@ test("feature commands reflect local preview switches only", () => {
   assert.match(handleMessage("admin", { features: { admin: false } }), /preview is OFF/i);
   assert.match(handleMessage("sticker"), /preview is OFF/i);
   assert.match(handleMessage("aichat", { features: { aichat: true } }), /no WhatsApp action/i);
-  assert.match(handleMessage("autoreply"), /browser-only setting/i);
+});
+
+test("auto reply matcher finds the first case-insensitive trigger", () => {
+  const rules = [
+    { trigger: "hello", reply: "Hi there!" },
+    { trigger: "price", reply: "Please contact us." }
+  ];
+  assert.equal(matchAutoReply("HELLO everyone", rules), "Hi there!");
+  assert.equal(matchAutoReply("what is the PRICE?", rules), "Please contact us.");
+  assert.equal(matchAutoReply("goodbye", rules), null);
+});
+
+test("auto reply matcher safely handles empty input and bad rules", () => {
+  assert.equal(matchAutoReply("", [{ trigger: "hello", reply: "Hi" }]), null);
+  assert.equal(matchAutoReply("hello", null), null);
+  assert.equal(matchAutoReply("hello", [{ trigger: "", reply: "Hi" }]), null);
+});
+
+test("autoreply command lists saved local rules and status", () => {
+  const result = handleMessage("autoreply", {
+    features: { autoreply: true },
+    autoReplyRules: [{ trigger: "hello", reply: "Hi there!" }]
+  });
+  assert.match(result, /Auto Reply preview is ON/);
+  assert.match(result, /Saved local rules: 1/);
+  assert.match(result, /hello/);
+  assert.match(result, /not sent to WhatsApp/i);
+});
+
+test("replytest command tests sample text only against local rules", () => {
+  const settings = {
+    autoReplyRules: [{ trigger: "hours", reply: "We are open 9 to 5." }]
+  };
+  assert.match(handleMessage("replytest what are your HOURS?", settings), /We are open 9 to 5/);
+  assert.match(handleMessage("replytest no matching text", settings), /No saved rule matched/);
+  assert.match(handleMessage("replytest", settings), /Usage:/);
 });
 
 test("owner command uses the local owner setting", () => {
@@ -65,10 +99,11 @@ test("unknown and empty messages do not produce a command response", () => {
   assert.equal(handleMessage(null), null);
 });
 
-test("known command list includes menu, ping, botname and features", () => {
+test("known command list includes botname and replytest without duplicates", () => {
   const names = getCommandNames();
   assert.ok(names.includes("menu"));
   assert.ok(names.includes("ping"));
   assert.ok(names.includes("botname"));
-  assert.ok(names.includes("features"));
+  assert.ok(names.includes("replytest"));
+  assert.equal(names.filter(name => name === "autoreply").length, 1);
 });
