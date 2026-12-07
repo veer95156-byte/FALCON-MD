@@ -99,3 +99,30 @@ test("participant canonical ID prefers the phone-number JID", () => {
     "919000000006@s.whatsapp.net"
   );
 });
+
+test("phone and LID aliases share activity and unverified roles are not listed", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "falcon-inactivity-"));
+  let now = 1_800_000_000_000;
+  const tracker = new InactivityTracker(path.join(directory, "inactivity.json"), () => now);
+  const groupJid = "120363000000000000@g.us";
+  const phoneJid = "919000000007@s.whatsapp.net";
+  const lidJid = "123456789012345@lid";
+  const metadata = {
+    id: groupJid,
+    subject: "Test Group",
+    participants: [
+      { id: lidJid, phoneNumber: phoneJid, admin: null, notify: "Member" },
+      { id: "919000000008@s.whatsapp.net", notify: "Unverified Role" }
+    ]
+  };
+
+  try {
+    await tracker.beginMonitoring({ [groupJid]: metadata });
+    now += INACTIVE_AFTER_MS + 1000;
+    await tracker.recordMessage(groupJid, [phoneJid, lidJid], "Member");
+    const inactive = await tracker.listInactiveMembers(metadata, []);
+    assert.deepEqual(inactive, []);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
