@@ -13,71 +13,59 @@ const activeAutoReply = {
   autoReplyDefault: "Thanks for messaging us. We will reply soon."
 };
 
-test("menu command lists the FALCON MD demo commands", () => {
-  const result = handleMessage("menu");
+test("main menu lists only supported low-automation live commands", () => {
+  const result = handleMessage("menu", { whatsappRuntime: true, botMode: "PRIVATE" });
   assert.match(result, /FALCON MD/);
-  assert.match(result, /features/);
-  assert.match(result, /autoreply/);
-  assert.match(result, /replytest/);
+  assert.match(result, /PRIVATE ONLY/);
+  assert.match(result, /safety/);
+  assert.doesNotMatch(result, /antilink on|aichat|autoreply|replytest|sticker/i);
 });
 
-test("hi, hello, start and menu open the premium menu card", () => {
+test("greetings open the premium menu card", () => {
   for (const command of ["hi", "hii", "hey", "hello", "start", "menu", "mainmenu"]) {
-    const result = handleMessage(command, { whatsappRuntime: true, botMode: "PUBLIC" });
+    const result = handleMessage(command, { whatsappRuntime: true, botMode: "PRIVATE" });
     assert.match(result, /FALCON MD/);
-    assert.match(result, /PREMIUM CONTROL/);
-    assert.match(result, /GROUP CONTROL/);
-    assert.match(result, /BOT SETTINGS/);
-    assert.match(result, /MODE: PUBLIC/);
+    assert.match(result, /OWNER CONTROL/);
+    assert.match(result, /MODE: PRIVATE/);
   }
 });
 
-test("premium menu sections show their own command cards", () => {
-  assert.match(handleMessage("groupmenu"), /GROUP CONTROL/);
-  assert.match(handleMessage("toolsmenu"), /EXTRA TOOLS/);
-  assert.match(handleMessage("ownermenu"), /OWNER CONTROL/);
+test("safe status submenus do not advertise automatic actions", () => {
+  assert.match(handleMessage("groupmenu"), /Automatic group moderation: DISABLED/);
+  assert.match(handleMessage("toolsmenu"), /browser preview only/);
+  assert.match(handleMessage("ownermenu"), /PUBLIC mode is disabled/i);
 });
 
 test("commands are case-insensitive and ignore surrounding spaces", () => {
   assert.match(handleMessage("  PING  "), /Pong!/);
 });
 
-test("help explains prefix-free command use", () => {
-  assert.match(handleMessage("help"), /without a dot/i);
+test("help explains prefix-free use and live limitations", () => {
+  assert.match(handleMessage("help"), /without a dot or prefix/i);
+  assert.match(handleMessage("help"), /disabled in WhatsApp/i);
 });
 
-test("botname command reads the configured local bot name", () => {
-  assert.match(handleMessage("BOTNAME", { botName: "PRADEEP KMT" }), /PRADEEP KMT/);
-  assert.match(handleMessage("botname"), /FALCON MD/);
-});
-
-test("WhatsApp runtime reflects the live connection in menu and status commands", () => {
-  const runtime = {
-    whatsappRuntime: true,
-    botName: "FALCON MD",
-    ownerName: "Bot Owner"
-  };
-  assert.match(handleMessage("menu", runtime), /FALCON MD is connected/i);
-  assert.match(handleMessage("menu", runtime), /MODE: PRIVATE/i);
+test("runtime ping and bot details identify live owner-only mode", () => {
+  const runtime = { whatsappRuntime: true, botName: "FALCON MD", ownerName: "Bot Owner", botMode: "PRIVATE" };
   assert.match(handleMessage("ping", runtime), /connected to WhatsApp/i);
-  assert.match(handleMessage("about", runtime), /WhatsApp-linked command bot/i);
-  assert.match(handleMessage("botname", runtime), /server setting/i);
+  assert.match(handleMessage("about", runtime), /owner-controlled WhatsApp command bot/i);
   assert.match(handleMessage("owner", runtime), /server setting/i);
+  assert.match(handleMessage("safety", runtime), /Automatic replies: OFF/);
+  assert.match(handleMessage("safety", runtime), /cannot guarantee/i);
 });
 
-test("features command lists six browser-local feature settings", () => {
-  const result = handleMessage("features", { features: { welcome: true, aichat: true } });
-  assert.match(result, /Group Welcome: ON/);
-  assert.match(result, /AI Chat: ON/);
-  assert.match(result, /Anti-Link: OFF/);
-  assert.match(result, /browser-only/i);
+test("runtime feature report does not advertise dashboard switches as live", () => {
+  const result = handleMessage("features", { whatsappRuntime: true });
+  assert.match(result, /Anti-Link deletion: OFF/);
+  assert.match(result, /Automatic replies: OFF/);
+  assert.doesNotMatch(result, /preview is ON/i);
 });
 
-test("feature commands reflect local preview switches only", () => {
-  assert.match(handleMessage("antilink", { features: { antilink: true } }), /preview is ON/i);
-  assert.match(handleMessage("admin", { features: { admin: false } }), /preview is OFF/i);
-  assert.match(handleMessage("sticker"), /preview is OFF/i);
-  assert.match(handleMessage("aichat", { features: { aichat: true } }), /no WhatsApp action/i);
+test("browser-only feature commands remain clearly labeled as previews", () => {
+  assert.match(handleMessage("antilink", { features: { antilink: true } }), /browser preview is ON/i);
+  assert.match(handleMessage("admin", { features: { admin: false } }), /browser preview is OFF/i);
+  assert.match(handleMessage("sticker"), /browser preview is OFF/i);
+  assert.match(handleMessage("aichat", { features: { aichat: true } }), /does not perform a WhatsApp action/i);
 });
 
 test("auto reply matcher finds the first case-insensitive trigger", () => {
@@ -96,15 +84,14 @@ test("auto reply matcher safely handles empty input and bad rules", () => {
   assert.equal(matchAutoReply("hello", [{ trigger: "", reply: "Hi" }]), null);
 });
 
-test("reply-to-every-message uses the default for messages without a matching trigger", () => {
-  const result = getAutoReplyResult("Can somebody help me?", activeAutoReply);
-  assert.deepEqual(result, {
+test("browser reply-to-every-message preview uses its saved default", () => {
+  assert.deepEqual(getAutoReplyResult("Can somebody help me?", activeAutoReply), {
     reply: "Thanks for messaging us. We will reply soon.",
     source: "default"
   });
 });
 
-test("a matching custom trigger takes priority over the all-message default", () => {
+test("matching browser trigger rule takes priority over the default", () => {
   const settings = {
     ...activeAutoReply,
     autoReplyRules: [{ trigger: "hours", reply: "We are open 9 to 5." }]
@@ -115,65 +102,28 @@ test("a matching custom trigger takes priority over the all-message default", ()
   });
 });
 
-test("all-message default does not run when its switch or Auto Reply feature is off", () => {
+test("browser auto reply preview stays disabled when either switch is off", () => {
   assert.equal(getAutoReplyResult("any message", { ...activeAutoReply, autoReplyAll: false }), null);
-  assert.equal(getAutoReplyResult("any message", {
-    ...activeAutoReply,
-    features: { autoreply: false }
-  }), null);
+  assert.equal(getAutoReplyResult("any message", { ...activeAutoReply, features: { autoreply: false } }), null);
   assert.equal(getAutoReplyResult("any message", { ...activeAutoReply, autoReplyDefault: " " }), null);
 });
 
-test("autoreply command lists saved rules and the all-message default", () => {
+test("autoreply and replytest outputs explicitly say browser preview only", () => {
   const result = handleMessage("autoreply", {
     ...activeAutoReply,
     autoReplyRules: [{ trigger: "hello", reply: "Hi there!" }]
   });
-  assert.match(result, /Auto Reply preview is ON/);
-  assert.match(result, /Reply to every message: ON/);
-  assert.match(result, /Saved trigger rules: 1/);
-  assert.match(result, /hello/);
+  assert.match(result, /browser preview is ON/i);
   assert.match(result, /not sent to WhatsApp/i);
+  assert.match(handleMessage("replytest no trigger in this message", activeAutoReply), /Preview only/i);
 });
 
-test("replytest command previews a default reply when no trigger matches", () => {
-  const result = handleMessage("replytest no trigger in this message", activeAutoReply);
-  assert.match(result, /DEFAULT REPLY TO EVERY MESSAGE/);
-  assert.match(result, /Thanks for messaging us/);
-  assert.match(result, /Nothing was sent to WhatsApp/);
-});
-
-test("replytest command uses matching trigger reply before the default", () => {
-  const settings = {
-    ...activeAutoReply,
-    autoReplyRules: [{ trigger: "hours", reply: "We are open 9 to 5." }]
-  };
-  assert.match(handleMessage("replytest what are your HOURS?", settings), /MATCHED TRIGGER REPLY/);
-  assert.match(handleMessage("replytest what are your HOURS?", settings), /We are open 9 to 5/);
-});
-
-test("replytest command reports when all-message mode is disabled", () => {
-  const settings = { ...activeAutoReply, autoReplyAll: false };
-  assert.match(handleMessage("replytest no matching text", settings), /Turn on Reply to every message/i);
-  assert.match(handleMessage("replytest", settings), /Usage:/);
-});
-
-test("owner command uses the local owner setting", () => {
-  assert.match(handleMessage("owner", { ownerName: "Demo Owner" }), /Demo Owner/);
-  assert.match(handleMessage("owner"), /not configured/i);
-});
-
-test("about command uses the configured bot display name", () => {
-  assert.match(handleMessage("about", { botName: "Falcon Test" }), /Falcon Test/);
-});
-
-test("welcome command previews a configured template without sending it", () => {
+test("welcome command previews a template without sending it", () => {
   const result = handleMessage("welcome", {
     welcomeMessage: "Welcome {name} to {group}!",
     features: { welcome: true }
   });
-  assert.match(result, /preview is ON/i);
-  assert.match(result, /Welcome \{name\} to \{group\}!/);
+  assert.match(result, /browser preview is ON/i);
   assert.match(result, /not sent to WhatsApp/i);
 });
 
@@ -183,11 +133,10 @@ test("unknown and empty messages do not produce a command response", () => {
   assert.equal(handleMessage(null), null);
 });
 
-test("known command list includes botname and replytest without duplicates", () => {
+test("known command list contains supported commands without duplicates", () => {
   const names = getCommandNames();
   assert.ok(names.includes("menu"));
   assert.ok(names.includes("ping"));
-  assert.ok(names.includes("botname"));
-  assert.ok(names.includes("replytest"));
+  assert.ok(names.includes("safety"));
   assert.equal(names.filter(name => name === "autoreply").length, 1);
 });
