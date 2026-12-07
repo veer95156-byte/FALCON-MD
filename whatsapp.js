@@ -80,26 +80,35 @@ async function connectToWhatsApp() {
   });
 
   sock.ev.on("messages.upsert", async event => {
+    console.log(`[WhatsApp] Message update: type=${event.type}, count=${event.messages?.length ?? 0}`);
     if (event.type !== "notify") return;
 
-    for (const message of event.messages) {
-      if (message.key.fromMe) continue;
+    for (const message of event.messages ?? []) {
+      if (message.key?.fromMe) continue;
 
-      const jid = message.key.remoteJid;
+      const jid = message.key?.remoteJid;
       if (!jid || jid === "status@broadcast") continue;
 
       const text = extractText(message.message);
-      if (!text) continue;
+      if (!text) {
+        console.log("[WhatsApp] Incoming message has no supported text/caption.");
+        continue;
+      }
 
       // No prefix is required: users can type "menu", "ping", etc.
+      const commandName = text.trim().split(/\\s+/)[0].toLowerCase();
       const reply = handleMessage(text, settings);
-      if (!reply) continue;
+      if (!reply) {
+        console.log(`[WhatsApp] Text received; no matching command: ${commandName}`);
+        continue;
+      }
 
+      console.log(`[WhatsApp] Recognized command: ${commandName}. Sending reply...`);
       try {
-        await sock.sendMessage(jid, { text: reply }, { quoted: message });
-        console.log(`Replied to command "${text.trim().split(" ")[0]}" in ${jid}`);
+        await sock.sendMessage(jid, { text: reply });
+        console.log(`[WhatsApp] Reply sent for command: ${commandName}`);
       } catch (error) {
-        console.error("Could not send command reply:", error);
+        console.error("[WhatsApp] Could not send command reply:", error?.message ?? error);
       }
     }
   });
