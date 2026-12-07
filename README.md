@@ -26,7 +26,7 @@ Requires Node.js 20 or newer.
 
 4. In the browser dashboard, use **Owner & Bot Settings** to change the display name, owner name, and welcome template. Click **Save Settings** to store these values in the current browser's local storage.
 
-5. Test `menu`, `ping`, `owner`, `about`, and `welcome` without a prefix.
+5. Test `menu`, `ping`, `botname`, `owner`, `about`, and `welcome` without a prefix.
 
 Stop the server with `Ctrl+C` in the terminal.
 
@@ -55,6 +55,7 @@ npm start -- ping
 | `ping` | Returns a Pong response |
 | `owner` | Shows the locally configured owner name |
 | `about` | Shows the configured bot display name |
+| `botname` | Shows the locally configured bot name |
 | `welcome` | Previews the saved welcome message template |
 | `antilink`, `sticker`, `admin`, `aichat`, `autoreply` | Clearly marked as not connected yet |
 
