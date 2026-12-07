@@ -30,8 +30,9 @@ For the current linked WhatsApp account, do **not** pair it on a second VM while
 - One global ON/OFF switch in Chrome, applying to groups where the bot is present.
 - Detects common website URLs and WhatsApp invite links in group text and supported message captions.
 - Removes link messages from non-admin members only.
+- Tags the member who sent the link and sends a Hindi warning: “समूह में किसी भी प्रकार का लिंक साझा करना मना है। दोबारा लिंक साझा करने पर आपको समूह से हटा दिया जाएगा और फिर दोबारा समूह में नहीं जोड़ा जाएगा।”
 - Group admins are exempt.
-- The bot must be a group admin to delete a message.
+- The bot must be a group admin to delete a message and send the warning.
 - If the sender role or bot admin status cannot be verified, the message is left untouched.
 
 ### Welcome Message
