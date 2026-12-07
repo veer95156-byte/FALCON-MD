@@ -93,17 +93,21 @@ Requires Node.js 20 or newer.
    npm install
    ```
 
-3. Start the WhatsApp connection:
+3. Choose one login method:
 
-   ```bash
-   npm run whatsapp
-   ```
+   - QR login: `npm run whatsapp`
+   - Phone-number pairing code (no QR): `npm run whatsapp:pair`
 
-4. The first run prints a QR code **inside the Codespaces terminal**. On your phone, open WhatsApp → **Settings** → **Linked devices** → **Link a device**, then scan that QR from the screen.
+4. For pairing-code login, enter your full number with country code in the Codespaces terminal using digits only. For India, start with `91`; do not type a plus sign, spaces, or dashes. The pairing code appears only in the terminal.
 
-5. When the terminal says **FALCON MD connected to WhatsApp**, send `menu` or `ping` to the linked account from a different WhatsApp account to test command replies. Commands do not need a dot or prefix.
+5. On your phone, open WhatsApp → **Linked devices** → **Link a device** → **Link with phone number instead** (wording may vary by app version), then enter the code. Never share the code with anyone.
 
-6. Keep the Codespaces terminal running while you use the bot. Stop it with `Ctrl+C`. A Codespace that stops or sleeps will disconnect the bot; this is not 24/7 hosting.
+6. When the terminal says **FALCON MD connected to WhatsApp**, send `menu` or `ping` from a different WhatsApp account to test command replies. Commands do not need a dot or prefix.
+
+7. Keep the Codespaces terminal running while you use the bot. Stop it with `Ctrl+C`. A Codespace that stops or sleeps will disconnect the bot; this is not 24/7 hosting.
+
+The QR login uses `.whatsapp-session/`; pairing-code login uses a separate `.whatsapp-session-pairing/` folder. Both are excluded from Git. Your existing QR session is left untouched when you try pairing code. Once the pairing-code login works, you may remove the old QR-linked device from WhatsApp → Linked devices if you no longer need it.
+
 
 The live process starts in PRIVATE mode and ignores non-owner commands. In PUBLIC mode, members can use the regular commands listed below. The owner can control Anti-Link by sending `antilink on`, `antilink off`, or `antilink status` from the linked WhatsApp account inside the target group. Browser Auto Reply rules, Reply-to-every-message, group welcome, sticker, and AI controls remain dashboard-only previews.
 
@@ -135,7 +139,7 @@ Only commands sent from the linked account can change the setting; ordinary grou
 
 ### Session security
 
-Baileys saves account session keys in `.whatsapp-session/`. This folder is excluded by `.gitignore`; keep it private and never commit, upload, screenshot, or share its contents. Never share a QR code or pairing code with anyone. To unlink the bot, use WhatsApp → **Linked devices** and remove the linked session.
+Baileys saves account session keys in `.whatsapp-session/` for QR login and `.whatsapp-session-pairing/` for pairing-code login. Both folders are excluded by `.gitignore`; keep them private and never commit, upload, screenshot, or share their contents. Never share a QR code or pairing code with anyone. To unlink the bot, use WhatsApp → **Linked devices** and remove the linked session.
 
 ## Credentials and privacy
 
