@@ -131,5 +131,5 @@ export function handleMessage(input, settings = {}) {
 }
 
 export function getCommandNames() {
-  return [...Object.keys(commands), "autoreply"];
+  return Object.keys(commands);
 }
