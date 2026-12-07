@@ -122,6 +122,53 @@ function participantIsAdmin(participant) {
     participant?.isSuperAdmin === true;
 }
 
+function getMentionJid(participant, fallbackIds = []) {
+  const candidates = [
+    participant?.phoneNumber,
+    participant?.id,
+    participant?.jid,
+    participant?.lid,
+    ...fallbackIds
+  ]
+    .filter(value => typeof value === "string" && value.includes("@"))
+    .map(normalizeJid);
+
+  return candidates.find(value => value.endsWith("@s.whatsapp.net")) ||
+    candidates.find(value => value.endsWith("@lid")) ||
+    null;
+}
+
+async function sendLinkWarning(sock, groupJid, mentionJid) {
+  if (!mentionJid) {
+    console.warn("[FALCON] Could not find a mentionable sender ID for the link warning.");
+    return false;
+  }
+
+  const memberLabel = mentionJid.split("@")[0].split(":")[0];
+  const warning = [
+    "⚠️ चेतावनी",
+    "",
+    `@${memberLabel}, समूह में किसी भी प्रकार का लिंक साझा करना मना है।`,
+    "कृपया आगे से समूह में लिंक न भेजें।",
+    "",
+    "यदि आपने दोबारा लिंक साझा किया, तो आपको समूह से हटा दिया जाएगा और फिर दोबारा समूह में नहीं जोड़ा जाएगा।",
+    "",
+    "कृपया समूह के नियमों का पालन करें।"
+  ].join("\\n");
+
+  try {
+    await sock.sendMessage(groupJid, {
+      text: warning,
+      mentions: [mentionJid]
+    });
+    console.log("[FALCON] Sent Hindi link warning to " + mentionJid);
+    return true;
+  } catch (error) {
+    console.error("[FALCON] Could not send link warning:", error?.message ?? error);
+    return false;
+  }
+}
+
 function extractText(message = {}) {
   const content =
     message.ephemeralMessage?.message ??
@@ -185,14 +232,17 @@ async function moderateGroupLink(sock, message) {
     return false;
   }
 
+  const mentionJid = getMentionJid(sender, senderIds);
+
   try {
     await sock.sendMessage(jid, { delete: message.key });
     console.log("[FALCON] Removed a non-admin link message from " + (metadata.subject || jid));
-    return true;
   } catch (error) {
     console.error("[FALCON] Could not remove link message:", error?.message ?? error);
-    return false;
   }
+
+  await sendLinkWarning(sock, jid, mentionJid);
+  return true;
 }
 
 function makeWelcomeText(template, participantIds, groupName) {
