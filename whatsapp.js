@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { loadOrCreateControlToken, startControlPanel } from "./src/control-panel.js";
+import { InactivityTracker, normalizeMemberJid } from "./src/inactivity.js";
 
 const PAIRING_MODE = process.argv.includes("--pair");
 const AUTH_DIR = process.env.WHATSAPP_AUTH_DIR ||
@@ -27,6 +28,9 @@ const settings = {
 let reconnectTimer = null;
 let stopping = false;
 let dashboardNoticeSent = false;
+let currentSocket = null;
+let inactivityTracker = null;
+let heartbeatTimer = null;
 
 function getDashboardUrl(port) {
   const configured = process.env.FALCON_DASHBOARD_URL?.trim();
@@ -323,6 +327,7 @@ async function connectToWhatsApp(dashboardInfo = null) {
     markOnlineOnConnect: false,
     syncFullHistory: false
   });
+  currentSocket = sock;
 
   sock.ev.on("creds.update", saveCreds);
   let pairingCodeRequested = false;
@@ -371,12 +376,39 @@ async function connectToWhatsApp(dashboardInfo = null) {
       console.log("Live features: " +
         (settings.antiLinkEnabled ? "Anti-Link ON" : "Anti-Link OFF") + " · " +
         (settings.welcomeEnabled ? "Welcome ON" : "Welcome OFF"));
+
+      if (inactivityTracker) {
+        try {
+          const groups = await sock.groupFetchAllParticipating();
+          const tracking = await inactivityTracker.beginMonitoring(groups);
+          if (tracking.resetAfterDowntime) {
+            console.log("[FALCON] Inactivity baseline reset after an extended bot downtime.");
+          }
+          if (heartbeatTimer) clearInterval(heartbeatTimer);
+          heartbeatTimer = setInterval(() => {
+            inactivityTracker.heartbeat().catch(error =>
+              console.error("[FALCON] Inactivity heartbeat failed:", error?.message ?? error)
+            );
+          }, 60_000);
+          heartbeatTimer.unref?.();
+        } catch (error) {
+          console.error("[FALCON] Could not initialize inactivity tracking:", error?.message ?? error);
+        }
+      }
+
       if (dashboardInfo?.token && Number.isInteger(dashboardInfo.port)) {
         await sendDashboardDetailsToSelf(sock, dashboardInfo);
       }
     }
 
-    if (connection === "close") settings.connected = false;
+    if (connection === "close") {
+      settings.connected = false;
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+      if (currentSocket === sock) currentSocket = null;
+    }
 
     if (connection === "close" && !stopping) {
       const statusCode = lastDisconnect?.error?.output?.statusCode;
@@ -402,27 +434,134 @@ async function connectToWhatsApp(dashboardInfo = null) {
     for (const message of event.messages ?? []) {
       if (message.key?.fromMe === true) continue;
       try {
+        const groupJid = message.key?.remoteJid;
+        const senderIds = [message.key?.participantAlt, message.key?.participant].filter(Boolean);
+        if (groupJid?.endsWith("@g.us") && inactivityTracker && senderIds.length) {
+          await inactivityTracker.recordMessage(groupJid, senderIds, message.pushName || "");
+        }
         await moderateGroupLink(sock, message);
       } catch (error) {
-        console.error("[FALCON] Anti-Link handler error:", error?.message ?? error);
+        console.error("[FALCON] Group message handler error:", error?.message ?? error);
       }
     }
   });
 
   sock.ev.on("group-participants.update", async update => {
     try {
+      if (inactivityTracker) await inactivityTracker.recordParticipantUpdate(update);
       await handleNewParticipants(sock, update);
     } catch (error) {
-      console.error("[FALCON] Welcome handler error:", error?.message ?? error);
+      console.error("[FALCON] Group participant handler error:", error?.message ?? error);
     }
   });
 
   return sock;
 }
 
+function getConnectedSocket() {
+  if (!settings.connected || !currentSocket) {
+    throw new Error("WhatsApp is not connected. Start the bot and try again.");
+  }
+  return currentSocket;
+}
+
+function getBotParticipantIds(sock) {
+  return [sock.user?.id, sock.user?.lid, sock.user?.phoneNumber]
+    .filter(Boolean)
+    .map(normalizeMemberJid);
+}
+
+async function getInactiveGroupsForPanel() {
+  const sock = getConnectedSocket();
+  const groups = await sock.groupFetchAllParticipating();
+  await inactivityTracker.seedGroups(groups);
+  return Object.values(groups).map(group => ({
+    jid: group.id,
+    subject: group.subject || group.id,
+    memberCount: Array.isArray(group.participants) ? group.participants.length : 0
+  })).sort((a, b) => a.subject.localeCompare(b.subject));
+}
+
+async function getInactiveMembersForPanel(groupJid) {
+  const sock = getConnectedSocket();
+  const normalized = normalizeMemberJid(groupJid);
+  if (!normalized.endsWith("@g.us")) throw new Error("Select a valid group.");
+  const metadata = await sock.groupMetadata(normalized);
+  return inactivityTracker.listInactiveMembers(metadata, getBotParticipantIds(sock));
+}
+
+async function getSelectedInactiveMembers(sock, groupJid, participantJids) {
+  const normalized = normalizeMemberJid(groupJid);
+  if (!normalized.endsWith("@g.us")) throw new Error("Select a valid group.");
+  const ids = [...new Set(participantJids.map(normalizeMemberJid))];
+  if (!ids.length || ids.length > 10 || ids.some(id => !id.includes("@"))) {
+    throw new Error("Select between 1 and 10 members.");
+  }
+  const metadata = await sock.groupMetadata(normalized);
+  const inactive = await inactivityTracker.listInactiveMembers(metadata, getBotParticipantIds(sock));
+  const byJid = new Map(inactive.map(member => [member.jid, member]));
+  const selected = ids.map(id => byJid.get(id)).filter(Boolean);
+  if (selected.length !== ids.length) {
+    throw new Error("Some selected members are no longer eligible. Refresh the inactive list.");
+  }
+  return { groupJid: normalized, metadata, selected };
+}
+
+async function warnInactiveMembersForPanel(groupJid, participantJids) {
+  const sock = getConnectedSocket();
+  const { groupJid: normalized, selected } =
+    await getSelectedInactiveMembers(sock, groupJid, participantJids);
+  const mentions = selected.map(member => member.jid);
+  const mentionText = selected.map(member => "@" + member.jid.split("@")[0].split(":")[0]).join(" ");
+  const message = [
+    "⚠️ समूह गतिविधि संबंधी सूचना",
+    "",
+    mentionText,
+    "",
+    "आप पिछले 5 दिनों से इस समूह में सक्रिय नहीं दिखे हैं। कृपया समूह में भाग लें या किसी admin से संपर्क करें।",
+    "",
+    "समूह में सक्रिय रहने के लिए धन्यवाद।"
+  ].join("\n");
+
+  await sock.sendMessage(normalized, { text: message, mentions });
+  await inactivityTracker.markWarned(normalized, mentions);
+  return { warned: mentions.length };
+}
+
+async function removeInactiveMembersForPanel(groupJid, participantJids) {
+  const sock = getConnectedSocket();
+  const { groupJid: normalized, metadata, selected } =
+    await getSelectedInactiveMembers(sock, groupJid, participantJids);
+
+  if (selected.some(member => !member.warnedAt)) {
+    throw new Error("Removal se pehle selected members ko dashboard se warning bhejein.");
+  }
+
+  const botIds = getBotParticipantIds(sock);
+  const botParticipant = metadata.participants?.find(participant =>
+    botIds.some(id => [
+      participant.id, participant.jid, participant.phoneNumber, participant.lid
+    ].filter(Boolean).map(normalizeMemberJid).includes(id))
+  );
+  if (!participantIsAdmin(botParticipant)) {
+    throw new Error("Inactive members ko remove karne ke liye bot ko group admin banana hoga.");
+  }
+
+  const requested = selected.map(member => member.jid);
+  const results = await sock.groupParticipantsUpdate(normalized, requested, "remove");
+  return {
+    results: (results || []).map(item => ({
+      jid: normalizeMemberJid(item.jid),
+      status: String(item.status || ""),
+      success: String(item.status || "") === "200"
+    }))
+  };
+}
+
 process.on("SIGINT", () => {
   stopping = true;
   if (reconnectTimer) clearTimeout(reconnectTimer);
+  if (heartbeatTimer) clearInterval(heartbeatTimer);
   console.log("\\nFALCON MD stopped.");
   process.exit(0);
 });
@@ -430,6 +569,7 @@ process.on("SIGINT", () => {
 process.on("SIGTERM", () => {
   stopping = true;
   if (reconnectTimer) clearTimeout(reconnectTimer);
+  if (heartbeatTimer) clearInterval(heartbeatTimer);
   process.exit(0);
 });
 
@@ -440,6 +580,8 @@ const isMainFile =
 if (isMainFile) {
   Promise.resolve().then(async () => {
     await loadControlSettings();
+    inactivityTracker = new InactivityTracker(path.join(DATA_DIR, "inactivity.json"));
+    await inactivityTracker.load();
     const tokenFile = path.join(DATA_DIR, "control-panel-token");
     let firstDashboardSetup = false;
     try {
@@ -454,7 +596,11 @@ if (isMainFile) {
       token,
       port,
       getSettings: getControlSettings,
-      updateSettings: updateControlSettings
+      updateSettings: updateControlSettings,
+      getInactiveGroups: getInactiveGroupsForPanel,
+      getInactiveMembers: getInactiveMembersForPanel,
+      warnInactiveMembers: warnInactiveMembersForPanel,
+      removeInactiveMembers: removeInactiveMembersForPanel
     });
     console.log("\\n🌐 FALCON MD Control Panel: port " + port);
     console.log(process.env.RENDER_EXTERNAL_URL
