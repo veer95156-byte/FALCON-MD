@@ -13,6 +13,7 @@ const AUTH_DIR = ".whatsapp-session";
 const settings = {
   botName: process.env.BOT_NAME?.trim() || "FALCON MD",
   ownerName: process.env.OWNER_NAME?.trim() || "",
+  whatsappRuntime: true,
   features: {}
 };
 
