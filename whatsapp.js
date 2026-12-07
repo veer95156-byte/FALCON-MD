@@ -27,7 +27,7 @@ let reconnectTimer = null;
 let stopping = false;
 
 function normalizeJid(value) {
-  return String(value ?? "").replace(/:\\d+@/, "@").trim().toLowerCase();
+  return String(value ?? "").replace(/:\d+@/, "@").trim().toLowerCase();
 }
 
 function participantMatches(participant, jid) {
