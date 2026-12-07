@@ -1,35 +1,38 @@
 # FALCON-MD
 
-A starter project for a prefix-free FALCON MD style WhatsApp bot.
+A prefix-free command-system prototype for a FALCON MD style WhatsApp bot.
 
 ## Current status
 
-This repository currently contains a **command parser prototype only**. It does not connect to WhatsApp, send messages, read groups, or execute moderation actions.
+This project currently runs a local command demo. **It is not connected to WhatsApp**, does not read or send WhatsApp messages, and does not perform group moderation.
 
-## Included demo commands
+## Commands in the demo
 
-- `menu`
-- `help`
-- `ping`
-- `owner`
-- `welcome`
-- `antilink`
-- `sticker`
-- `admin`
-- `aichat`
-- `autoreply`
+| Command | Demo response |
+|---|---|
+| `menu` | Displays the FALCON MD menu |
+| `help` | Shows command usage |
+| `ping` | Returns a Pong response |
+| `owner` | Shows configured owner label |
+| `about` | Shows project status |
+| `welcome`, `antilink`, `sticker`, `admin`, `aichat`, `autoreply` | Clearly marked as not connected yet |
 
-The six feature commands are placeholders until an appropriate, permitted messaging integration is configured.
+Commands are prefix-free: enter `menu`, not `.menu`.
 
-## Run the command demo
+## Run in Codespaces
 
 Requires Node.js 20 or newer.
 
 ```bash
+npm test
 npm start -- menu
 npm start -- ping
 ```
 
-## Safety and credentials
+## Next integration stage
 
-Never commit WhatsApp session data, QR codes, pairing codes, access tokens, API keys, or passwords. Keep credentials in private environment variables, never in this public repository.
+A WhatsApp connection and message-event handler still need to be added. The feature commands above are placeholders, not active WhatsApp features. Unofficial WhatsApp Web automation can lead to account restrictions and may stop working when WhatsApp changes its service.
+
+## Credentials and privacy
+
+Never commit QR images, pairing codes, WhatsApp session/auth folders, access tokens, API keys, or passwords. Keep secrets in private environment variables or a secure secret store. This repository is public.
