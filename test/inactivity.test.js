@@ -126,3 +126,26 @@ test("phone and LID aliases share activity and unverified roles are not listed",
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("heartbeat resets activity baselines after a long pause", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "falcon-inactivity-"));
+  let now = 1_800_000_000_000;
+  const tracker = new InactivityTracker(path.join(directory, "inactivity.json"), () => now);
+  const groupJid = "120363000000000000@g.us";
+  const metadata = {
+    id: groupJid,
+    subject: "Test Group",
+    participants: [{ id: "919000000009@s.whatsapp.net", admin: null }]
+  };
+
+  try {
+    await tracker.beginMonitoring({ [groupJid]: metadata });
+    now += 6 * 60 * 1000;
+    const heartbeat = await tracker.heartbeat();
+    assert.equal(heartbeat.resetAfterDowntime, true);
+    now += INACTIVE_AFTER_MS - 1000;
+    assert.deepEqual(await tracker.listInactiveMembers(metadata, []), []);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
