@@ -74,11 +74,13 @@ Requires Node.js 20 or newer.
 
 5. Open the Codespaces **Ports** tab. Forward port `8787` if needed, then click **Open in Browser**.
 
-6. The first time only, enter the private dashboard access code printed in the Terminal and press **CONNECT**. This Chrome profile remembers the access locally, so later visits connect automatically.
+6. When WhatsApp connects, FALCON MD automatically sends the dashboard link and access code to the linked account's own WhatsApp **Message Yourself** chat. The link is built from `CODESPACE_NAME` and `GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN`; GitHub documents these Codespaces environment variables. Open the link in Chrome while signed into the same GitHub account. The port must be forwarded and the Codespace must be running.
 
-7. Changes to Anti-Link and Welcome Message are saved in `.falcon-data/control-settings.json`.
+7. Enter the access code from that private self-chat into the dashboard once. The same Chrome profile remembers it locally for later visits.
 
-Keep the dashboard access code private. Do not share it in messages or screenshots.
+8. Changes to Anti-Link and Welcome Message are saved in `.falcon-data/control-settings.json`.
+
+Keep the self-chat private. Do not forward the dashboard link or access code, and do not share screenshots containing them. If WhatsApp cannot send to the linked account's own chat, use the terminal's first-time access code and the Codespaces Ports tab.
 
 ## Important account-risk note
 
