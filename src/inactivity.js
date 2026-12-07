@@ -87,6 +87,47 @@ export class InactivityTracker {
     }
   }
 
+  async beginMonitoring(groups) {
+    await this.load();
+    const now = this.now();
+    const previousHeartbeat = Number(this.data.heartbeatAt || 0);
+    const hadLongGap = previousHeartbeat > 0 && now - previousHeartbeat > 5 * 60 * 1000;
+
+    if (hadLongGap) {
+      for (const metadata of Object.values(groups || {})) {
+        const groupJid = normalizeMemberJid(metadata?.id);
+        if (!groupJid.endsWith("@g.us")) continue;
+        const group = this.data.groups[groupJid] ||= {
+          subject: metadata.subject || groupJid,
+          members: {}
+        };
+        group.subject = metadata.subject || group.subject || groupJid;
+        for (const participant of metadata.participants || []) {
+          const jid = canonicalParticipantJid(participant);
+          if (!jid) continue;
+          const existing = group.members[jid] || {};
+          group.members[jid] = {
+            ...existing,
+            lastActiveAt: now,
+            firstTrackedAt: existing.firstTrackedAt || now,
+            displayName: existing.displayName || participant.notify || participant.name || ""
+          };
+        }
+      }
+    }
+
+    await this.seedGroups(groups);
+    this.data.heartbeatAt = now;
+    await this.save();
+    return { resetAfterDowntime: hadLongGap };
+  }
+
+  async heartbeat() {
+    await this.load();
+    this.data.heartbeatAt = this.now();
+    await this.save();
+  }
+
   async recordMessage(groupJid, senderIds, pushName = "") {
     await this.load();
     const jid = normalizeMemberJid(groupJid);
