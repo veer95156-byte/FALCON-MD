@@ -241,7 +241,7 @@ const commands = {
 };
 
 export function handleMessage(input, settings = {}) {
-  const parts = String(input ?? "").trim().toLowerCase().split(/\\s+/);
+  const parts = String(input ?? "").trim().toLowerCase().split(/\s+/);
   const command = parts.shift();
   if (!command) return null;
 
