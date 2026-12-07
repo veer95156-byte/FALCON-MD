@@ -73,7 +73,7 @@ async function handleOwnerCommand(sock, jid, text) {
     return true;
   }
 
-  const command = text.trim().split(/\\s+/)[0]?.toLowerCase();
+  const command = text.trim().split(/\s+/)[0]?.toLowerCase();
   if (!LIVE_COMMANDS.has(command)) {
     if (PREVIEW_ONLY_COMMANDS.has(command)) {
       await sendText(sock, jid,
