@@ -1,5 +1,5 @@
 // FALCON MD — optional unofficial WhatsApp Web connection.
-// This replies only to recognized prefix-free commands; it does not broadcast.
+// Group controls are restricted to commands sent from this linked account.
 import makeWASocket, {
   DisconnectReason,
   useMultiFileAuthState
@@ -7,9 +7,13 @@ import makeWASocket, {
 import qrcode from "qrcode-terminal";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { handleMessage } from "./src/commands.js";
 
 const AUTH_DIR = ".whatsapp-session";
+const DATA_DIR = ".falcon-data";
+const GROUP_SETTINGS_FILE = path.join(DATA_DIR, "groups.json");
+
 const settings = {
   botName: process.env.BOT_NAME?.trim() || "FALCON MD",
   ownerName: process.env.OWNER_NAME?.trim() || "",
@@ -17,8 +21,62 @@ const settings = {
   features: {}
 };
 
+let groupSettings = {};
 let reconnectTimer = null;
 let stopping = false;
+
+async function loadGroupSettings() {
+  await mkdir(DATA_DIR, { recursive: true });
+  try {
+    const raw = await readFile(GROUP_SETTINGS_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    groupSettings = parsed && typeof parsed === "object" ? parsed : {};
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      console.error("[FALCON] Could not read group settings:", error.message);
+    }
+    groupSettings = {};
+  }
+}
+
+async function saveGroupSettings() {
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(GROUP_SETTINGS_FILE, JSON.stringify(groupSettings, null, 2), {
+    mode: 0o600
+  });
+}
+
+function normalizeJid(value) {
+  return String(value ?? "").replace(/:\d+@/, "@").trim().toLowerCase();
+}
+
+function participantMatches(participant, jid) {
+  const candidates = [
+    participant?.id,
+    participant?.jid,
+    participant?.phoneNumber,
+    participant?.lid
+  ].filter(Boolean);
+  return candidates.some(candidate => normalizeJid(candidate) === normalizeJid(jid));
+}
+
+function participantIsAdmin(participant) {
+  return Boolean(
+    participant?.admin === "admin" ||
+    participant?.admin === "superadmin" ||
+    participant?.isAdmin === true ||
+    participant?.isSuperAdmin === true
+  );
+}
+
+async function getGroupMetadata(sock, jid) {
+  try {
+    return await sock.groupMetadata(jid);
+  } catch (error) {
+    console.error("[FALCON] Could not read group admin list:", error.message);
+    return null;
+  }
+}
 
 function extractText(message = {}) {
   const content =
@@ -34,6 +92,108 @@ function extractText(message = {}) {
     content.videoMessage?.caption ??
     ""
   ).trim();
+}
+
+function containsLink(text) {
+  return /(?:https?:\/\/|www\.)\S+|\b(?:chat\.whatsapp\.com|wa\.me)\/\S+/i.test(text);
+}
+
+async function handleOwnerGroupCommand(sock, jid, text) {
+  const match = text.trim().match(/^antilink(?:\s+(on|off|status))?$/i);
+  if (!match) return false;
+
+  if (!jid.endsWith("@g.us")) {
+    await sock.sendMessage(jid, {
+      text: "Group control commands must be sent inside the group you want to manage."
+    });
+    return true;
+  }
+
+  const action = (match[1] || "status").toLowerCase();
+  const metadata = await getGroupMetadata(sock, jid);
+  if (!metadata) {
+    await sock.sendMessage(jid, {
+      text: "I could not read this group's settings. Please try again."
+    });
+    return true;
+  }
+
+  const botParticipant = metadata.participants?.find(participant =>
+    participantMatches(participant, sock.user?.id) ||
+    participantMatches(participant, sock.user?.lid)
+  );
+
+  if (action === "on") {
+    if (!participantIsAdmin(botParticipant)) {
+      await sock.sendMessage(jid, {
+        text: "FALCON MD needs group admin permission before Anti-Link can be enabled."
+      });
+      return true;
+    }
+
+    groupSettings[jid] = { ...(groupSettings[jid] || {}), antilink: true };
+    await saveGroupSettings();
+    await sock.sendMessage(jid, {
+      text: "✅ Anti-Link is ON in this group. Links from non-admin members will be removed."
+    });
+    console.log(`[FALCON] Anti-Link enabled for group ${metadata.subject || jid}`);
+    return true;
+  }
+
+  if (action === "off") {
+    groupSettings[jid] = { ...(groupSettings[jid] || {}), antilink: false };
+    await saveGroupSettings();
+    await sock.sendMessage(jid, {
+      text: "Anti-Link is OFF in this group."
+    });
+    console.log(`[FALCON] Anti-Link disabled for group ${metadata.subject || jid}`);
+    return true;
+  }
+
+  const state = groupSettings[jid]?.antilink === true ? "ON" : "OFF";
+  await sock.sendMessage(jid, {
+    text: `Anti-Link status for this group: ${state}.\nOwner-only controls: antilink on / antilink off / antilink status`
+  });
+  return true;
+}
+
+async function moderateGroupLink(sock, message, text) {
+  const jid = message.key?.remoteJid;
+  if (!jid?.endsWith("@g.us") || groupSettings[jid]?.antilink !== true) return false;
+  if (!containsLink(text)) return false;
+
+  const metadata = await getGroupMetadata(sock, jid);
+  if (!metadata) return false;
+
+  const senderJid = message.key?.participant;
+  const sender = metadata.participants?.find(participant =>
+    participantMatches(participant, senderJid)
+  );
+
+  // Group admins may still share links.
+  if (participantIsAdmin(sender)) return false;
+
+  // The linked account must itself be a group admin to remove another member's message.
+  const botParticipant = metadata.participants?.find(participant =>
+    participantMatches(participant, sock.user?.id) ||
+    participantMatches(participant, sock.user?.lid)
+  );
+  if (!participantIsAdmin(botParticipant)) {
+    console.error("[FALCON] Anti-Link is ON, but the linked account is not a group admin.");
+    return false;
+  }
+
+  try {
+    await sock.sendMessage(jid, { delete: message.key });
+    await sock.sendMessage(jid, {
+      text: "🔒 Links are restricted in this group. Only group admins may share links."
+    });
+    console.log(`[FALCON] Removed a non-admin link message from ${jid}`);
+    return true;
+  } catch (error) {
+    console.error("[FALCON] Could not remove link message:", error.message);
+    return false;
+  }
 }
 
 async function connectToWhatsApp() {
@@ -57,7 +217,8 @@ async function connectToWhatsApp() {
 
     if (connection === "open") {
       console.log("✅ FALCON MD connected to WhatsApp.");
-      console.log("Only recognized bot commands will receive replies.");
+      console.log("Owner controls: send 'antilink on', 'antilink off', or 'antilink status' in a group.");
+      console.log("Make this linked account a group admin to enable link removal.");
     }
 
     if (connection === "close" && !stopping) {
@@ -81,32 +242,40 @@ async function connectToWhatsApp() {
 
   sock.ev.on("messages.upsert", async event => {
     console.log(`[WhatsApp] Message update: type=${event.type}, count=${event.messages?.length ?? 0}`);
-    if (event.type !== "notify") return;
+    if (event.type !== "notify" && event.type !== "append") return;
 
     for (const message of event.messages ?? []) {
-      if (message.key?.fromMe) continue;
-
       const jid = message.key?.remoteJid;
       if (!jid || jid === "status@broadcast") continue;
 
       const text = extractText(message.message);
-      if (!text) {
-        console.log("[WhatsApp] Incoming message has no supported text/caption.");
+      if (!text) continue;
+
+      const fromMe = message.key?.fromMe === true;
+
+      // Messages sent from the linked phone are accepted only as owner group commands.
+      // Replies generated by this bot are not commands, so they are ignored safely.
+      if (fromMe) {
+        const handled = await handleOwnerGroupCommand(sock, jid, text);
+        if (handled) continue;
         continue;
       }
 
-      // No prefix is required: users can type "menu", "ping", etc.
-      const commandName = text.trim().split(" ")[0].toLowerCase();
+      if (event.type !== "notify") continue;
+
+      const deleted = await moderateGroupLink(sock, message, text);
+      if (deleted) continue;
+
+      // Read-only commands such as menu and ping can be used by group members.
       const reply = handleMessage(text, settings);
       if (!reply) {
-        console.log(`[WhatsApp] Text received; no matching command: ${commandName}`);
+        console.log(`[WhatsApp] Text received; no matching command: ${text.trim().split(" ")[0].toLowerCase()}`);
         continue;
       }
 
-      console.log(`[WhatsApp] Recognized command: ${commandName}. Sending reply...`);
       try {
         await sock.sendMessage(jid, { text: reply });
-        console.log(`[WhatsApp] Reply sent for command: ${commandName}`);
+        console.log(`[WhatsApp] Reply sent for command: ${text.trim().split(" ")[0].toLowerCase()}`);
       } catch (error) {
         console.error("[WhatsApp] Could not send command reply:", error?.message ?? error);
       }
@@ -134,8 +303,10 @@ const isMainFile =
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMainFile) {
-  connectToWhatsApp().catch(error => {
-    console.error("FALCON MD could not start:", error);
-    process.exitCode = 1;
-  });
+  loadGroupSettings()
+    .then(connectToWhatsApp)
+    .catch(error => {
+      console.error("FALCON MD could not start:", error);
+      process.exitCode = 1;
+    });
 }
