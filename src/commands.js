@@ -10,6 +10,7 @@ const commands = {
     "│ menu       - Show this menu",
     "│ help       - Command help",
     "│ ping       - Check response",
+    "│ botname    - Show configured bot name",
     "│ owner      - Owner information",
     "│ about      - Bot project status",
     "├────〔 GROUP FEATURES 〕────",
@@ -26,9 +27,12 @@ const commands = {
   ].join("\n"),
 
   help: () =>
-    "Type a command by itself, without a dot. Try: menu, ping, owner, or about.",
+    "Type a command by itself, without a dot. Try: menu, ping, botname, owner, or about.",
 
   ping: () => "Pong! FALCON MD command demo is running.",
+
+  botname: settings =>
+    `Bot name: ${settings?.botName?.trim() || "FALCON MD"} (browser-local setting only).`,
 
   owner: settings =>
     settings?.ownerName?.trim()
