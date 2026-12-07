@@ -19,7 +19,6 @@ const LID_MAPPING_METHOD = String.raw`async storeLIDPNMappings(pairs) {
 
   if (validatedPairs.length === 0) return [];
 
-  // Fast path: known cached mappings must not queue behind a slow database write.
   if (validatedPairs.every(({ pnUser, lidUser }) => this.mappingCache.get('pn:' + pnUser) === lidUser)) {
     return [];
   }
@@ -30,11 +29,8 @@ const LID_MAPPING_METHOD = String.raw`async storeLIDPNMappings(pairs) {
 
     for (const { pnUser } of validatedPairs) {
       const cached = this.mappingCache.get('pn:' + pnUser);
-      if (cached) {
-        existingMappings.set(pnUser, cached);
-      } else {
-        cacheMissSet.add(pnUser);
-      }
+      if (cached) existingMappings.set(pnUser, cached);
+      else cacheMissSet.add(pnUser);
     }
 
     if (cacheMissSet.size > 0) {
@@ -59,7 +55,6 @@ const LID_MAPPING_METHOD = String.raw`async storeLIDPNMappings(pairs) {
         this.logger.debug({ pnUser, lidUser }, 'LID mapping already exists, skipping');
         continue;
       }
-
       pairMap[pnUser] = lidUser;
     }
 
@@ -77,7 +72,6 @@ const LID_MAPPING_METHOD = String.raw`async storeLIDPNMappings(pairs) {
       await this.keys.set({ 'lid-mapping': batchData });
     }, 'lid-mapping');
 
-    // Update cache only after the database write succeeds.
     for (const [pnUser, lidUser] of Object.entries(pairMap)) {
       this.mappingCache.set('pn:' + pnUser, lidUser);
       this.mappingCache.set('lid:' + lidUser, pnUser);
@@ -88,7 +82,7 @@ const LID_MAPPING_METHOD = String.raw`async storeLIDPNMappings(pairs) {
 }`;
 
 function indentBlock(value, indent) {
-  return value.split("\\n").map(line => indent + line).join("\\n");
+  return value.split("\n").map(line => indent + line).join("\n");
 }
 
 export function patchBaileysLidMappingSource(source) {
@@ -97,11 +91,11 @@ export function patchBaileysLidMappingSource(source) {
   let changed = false;
 
   if (!output.includes(IMPORT_LINE)) {
-    const importPattern = /import \\{ LRUCache \\} from 'lru-cache';?\\r?\\n/;
+    const importPattern = /import \{ LRUCache \} from 'lru-cache';?\r?\n/;
     if (!importPattern.test(output)) {
       throw new Error("Baileys LID mapping imports did not match the expected 7.1.1 layout.");
     }
-    output = output.replace(importPattern, match => match + IMPORT_LINE + "\\n");
+    output = output.replace(importPattern, match => match + IMPORT_LINE + "\n");
     changed = true;
   }
 
@@ -111,7 +105,7 @@ export function patchBaileysLidMappingSource(source) {
     if (constructorCount !== 1) {
       throw new Error("Baileys LID mapping constructor did not match the expected 7.1.1 layout.");
     }
-    output = output.replace(constructorMarker, constructorMarker + "\\n        this.storeMutex = makeMutex();");
+    output = output.replace(constructorMarker, constructorMarker + "\n        this.storeMutex = makeMutex();");
     changed = true;
   }
 
@@ -123,11 +117,11 @@ export function patchBaileysLidMappingSource(source) {
     if (methodStart < 0 || nextMethod < 0) {
       throw new Error("Baileys LID mapping method did not match the expected 7.1.1 layout.");
     }
-    const lineStart = output.lastIndexOf("\\n", methodStart) + 1;
-    const nextLineStart = output.lastIndexOf("\\n", nextMethod) + 1;
+    const lineStart = output.lastIndexOf("\n", methodStart) + 1;
+    const nextLineStart = output.lastIndexOf("\n", nextMethod) + 1;
     const indent = output.slice(lineStart, methodStart);
     output = output.slice(0, lineStart) +
-      indentBlock(LID_MAPPING_METHOD, indent) + "\\n\\n" +
+      indentBlock(LID_MAPPING_METHOD, indent) + "\n\n" +
       output.slice(nextLineStart);
     changed = true;
   }
@@ -148,7 +142,7 @@ export function patchBaileysMessagesSendSource(source) {
     throw new Error("Baileys LID device-refresh block did not match the expected 7.1.1 layout.");
   }
 
-  const lineStart = source.lastIndexOf("\\n", blockAt) + 1;
+  const lineStart = source.lastIndexOf("\n", blockAt) + 1;
   const indent = source.slice(lineStart, blockAt);
   const replacement = [
     "if (lidResults.length > 0) {",
@@ -162,8 +156,6 @@ export function patchBaileysMessagesSendSource(source) {
     "  const newLids = lids.filter(isNewlyMapped);",
     "  const knownLids = lids.filter(lid => !isNewlyMapped(lid));",
     "",
-    "  // Only new identities need a forced session refresh. Recreating every known",
-    "  // LID session repeatedly can break the sender-key sessions used by groups.",
     "  if (newLids.length) {",
     "    try {",
     "      await assertSessions(newLids, true);",
@@ -180,11 +172,11 @@ export function patchBaileysMessagesSendSource(source) {
     "    }",
     "  }",
     "}"
-  ].join("\\n");
+  ].join("\n");
 
   return {
     source: source.slice(0, lineStart) + indentBlock(replacement, indent) +
-      "\\n" + indent + source.slice(extractedAt),
+      "\n" + indent + source.slice(extractedAt),
     changed: true
   };
 }
