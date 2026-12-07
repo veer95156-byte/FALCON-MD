@@ -263,8 +263,8 @@ async function connectToWhatsApp() {
 
       if (event.type !== "notify") continue;
 
-      const antiLinkCommand = text.trim().match(/^antilink(?:\\s+(on|off|status))?$/i);
-      if (antiLinkCommand) {
+      const antiLinkParts = text.trim().toLowerCase().split(" ").filter(Boolean);
+      if (antiLinkParts[0] === "antilink" && antiLinkParts.length <= 2 && (antiLinkParts.length === 1 || ["on", "off", "status"].includes(antiLinkParts[1]))) {
         const state = groupSettings[jid]?.antilink === true ? "ON" : "OFF";
         await sock.sendMessage(jid, {
           text: `Anti-Link is currently ${state}. Only the WhatsApp account running FALCON MD can change this setting.`
