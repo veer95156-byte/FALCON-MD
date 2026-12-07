@@ -47,19 +47,19 @@
         <div class="toast" id="welcome-status" aria-live="polite"></div>
       </section>
     </div>
-    <div class="footer">FALCON MD · ANTI-LINK + WELCOME · PRIVATE MODE</div>
+    <div class="footer">FALCON MD · ANTI-LINK + WELCOME · PRIVATE MODE<br><span style="font-size:10px">This Chrome profile remembers your access on this device. Do not use on shared computers.</span></div>
   </main>
 
   <section class="locked" id="login">
     <div class="eyebrow">Secure access</div><h2>Connect control panel</h2>
-    <p>Paste the private access code printed in your Codespaces Terminal when FALCON MD starts. Never share this code.</p>
+    <p>Enter the private access code printed the first time this dashboard is started. This browser will remember it on this device, so the next visit connects automatically. Keep this device private.</p>
     <div class="field"><label for="token">Control panel access code</label><input id="token" type="password" autocomplete="current-password" placeholder="Paste access code"></div>
     <button class="btn" id="connect">CONNECT</button><div class="toast" id="login-status" aria-live="polite"></div>
   </section>
 
   <script>
     const $ = id => document.getElementById(id);
-    let accessToken = sessionStorage.getItem("falcon-control-token") || "";
+    let accessToken = localStorage.getItem("falcon-control-token") || "";
     let current = null;
 
     async function api(path, options = {}) {
@@ -98,10 +98,10 @@
       if (!accessToken) { $("login-status").textContent = "Enter the access code from Terminal."; return; }
       try {
         const result = await api("/api/status");
-        sessionStorage.setItem("falcon-control-token", accessToken);
+        localStorage.setItem("falcon-control-token", accessToken);
         showApp(result.settings);
       } catch (error) {
-        sessionStorage.removeItem("falcon-control-token");
+        localStorage.removeItem("falcon-control-token");
         showLogin(error.message);
       }
     }
