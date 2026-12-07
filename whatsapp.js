@@ -26,6 +26,79 @@ const settings = {
 
 let reconnectTimer = null;
 let stopping = false;
+let dashboardNoticeSent = false;
+
+function getDashboardUrl(port) {
+  const configured = process.env.FALCON_DASHBOARD_URL?.trim();
+  if (configured) {
+    try {
+      return new URL(configured).toString().replace(/\\/$/, "");
+    } catch {
+      console.warn("[FALCON] FALCON_DASHBOARD_URL is not a valid URL.");
+    }
+  }
+
+  const codespace = process.env.CODESPACE_NAME?.trim();
+  const forwardingDomain = process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN?.trim();
+  if (codespace && forwardingDomain) {
+    return `https://${codespace}-${port}.${forwardingDomain}`;
+  }
+
+  if (process.env.TERMUX_VERSION || process.env.PREFIX?.includes("com.termux")) {
+    return `http://127.0.0.1:${port}`;
+  }
+
+  return null;
+}
+
+function getOwnWhatsAppJid(sock) {
+  const phoneNumber = sock.user?.phoneNumber;
+  if (phoneNumber) {
+    const digits = String(phoneNumber).replace(/\\D/g, "");
+    if (digits.length >= 8 && digits.length <= 15) return digits + "@s.whatsapp.net";
+  }
+
+  const candidates = [sock.user?.id, sock.user?.lid].filter(Boolean);
+  for (const value of candidates) {
+    const jid = String(value).replace(/:\\d+@/, "@").trim();
+    if (jid.endsWith("@s.whatsapp.net") || jid.endsWith("@lid")) return jid;
+  }
+  return null;
+}
+
+async function sendDashboardDetailsToSelf(sock, { token, port }) {
+  if (dashboardNoticeSent) return;
+
+  const ownJid = getOwnWhatsAppJid(sock);
+  if (!ownJid) {
+    console.warn("[FALCON] Could not identify the linked WhatsApp account for the dashboard note.");
+    return;
+  }
+
+  const dashboardUrl = getDashboardUrl(port);
+  const linkLine = dashboardUrl
+    ? "Dashboard link: " + dashboardUrl
+    : "Dashboard: Open the forwarded port " + port + " in the Codespaces Ports tab.";
+
+  const message = [
+    "🦅 FALCON MD — DASHBOARD ACCESS",
+    "",
+    linkLine,
+    "",
+    "Dashboard access code: " + token,
+    "",
+    "Keep this message private. Anyone with this code and access to the dashboard link may change your group settings.",
+    "For Codespaces, sign in to the same GitHub account and keep the Codespace running."
+  ].join("\\n");
+
+  try {
+    await sock.sendMessage(ownJid, { text: message });
+    dashboardNoticeSent = true;
+    console.log("[FALCON] Dashboard link and access code sent to your WhatsApp Message Yourself chat.");
+  } catch (error) {
+    console.error("[FALCON] Could not send dashboard details to the linked account:", error?.message ?? error);
+  }
+}
 
 function normalizeJid(value) {
   return String(value ?? "").replace(/:\d+@/, "@").trim().toLowerCase();
@@ -192,7 +265,7 @@ async function updateControlSettings(patch) {
   }, null, 2), { mode: 0o600 });
 }
 
-async function connectToWhatsApp() {
+async function connectToWhatsApp(dashboardInfo = null) {
   await mkdir(AUTH_DIR, { recursive: true });
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
   const sock = makeWASocket({
@@ -248,6 +321,9 @@ async function connectToWhatsApp() {
       console.log("Live features: " +
         (settings.antiLinkEnabled ? "Anti-Link ON" : "Anti-Link OFF") + " · " +
         (settings.welcomeEnabled ? "Welcome ON" : "Welcome OFF"));
+      if (dashboardInfo?.token && Number.isInteger(dashboardInfo.port)) {
+        await sendDashboardDetailsToSelf(sock, dashboardInfo);
+      }
     }
 
     if (connection === "close") settings.connected = false;
@@ -263,7 +339,7 @@ async function connectToWhatsApp() {
         console.log("Connection closed. Reconnecting in 5 seconds...");
         reconnectTimer = setTimeout(() => {
           reconnectTimer = null;
-          connectToWhatsApp().catch(error => {
+          connectToWhatsApp(dashboardInfo).catch(error => {
             console.error("Reconnect failed:", error);
           });
         }, 5000);
@@ -339,7 +415,7 @@ if (isMainFile) {
     } else {
       console.log("Chrome dashboard access is already saved. Open port 8787 from your remembered Chrome profile.");
     }
-    await connectToWhatsApp();
+    await connectToWhatsApp({ token, port });
   }).catch(error => {
     console.error("FALCON MD could not start:", error);
     process.exitCode = 1;
