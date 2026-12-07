@@ -44,33 +44,101 @@ export function getAutoReplyResult(message, settings = {}) {
   return defaultReply ? { reply: defaultReply, source: "default" } : null;
 }
 
-const commands = {
-  menu: settings => [
-    "╭──────〔 FALCON MD 〕──────",
-    "│ menu       - Show this menu",
-    "│ help       - Command help",
-    "│ ping       - Check response",
-    "│ botname    - Show configured bot name",
-    "│ owner      - Owner information",
-    "│ about      - Bot project status",
-    "│ features   - Show feature status",
-    "│ mode status - Show PRIVATE/PUBLIC mode",
-    "│ mode private/public - Owner-only mode control",
-    "├────〔 GROUP FEATURES 〕────",
-    "│ antilink on     - Enable group link removal (owner)",
-    "│ antilink off    - Disable group link removal (owner)",
-    "│ antilink status - Check this group setting",
-    "│ welcome         - Welcome message preview",
-    "│ admin           - Admin commands preview",
-    "├────〔 EXTRA FEATURES 〕─────",
-    "│ sticker    - Sticker tools preview",
-    "│ aichat     - AI chat preview",
-    "│ autoreply  - Manage local auto-reply rules",
-    "│ replytest  - Test a sample message against rules",
-    "╰───────────────────────────",
+function premiumMenu(settings = {}) {
+  const mode = settings?.botMode || "PRIVATE";
+  return [
+    "╔════════════════════════════╗",
+    "║       ✦ FALCON MD ✦        ║",
+    "║      PREMIUM CONTROL       ║",
+    "╚════════════════════════════╝",
     "",
-    settings?.whatsappRuntime === true ? "WhatsApp connected. Type a command without a prefix." : "Demo only: WhatsApp connection is not configured."
-  ].join("\n"),
+    "       ⚡ YOUR WHATSAPP BOT",
+    "       🔰 MODE: " + mode,
+    "",
+    "┏━━━ 01 • MAIN MENU ━━━┓",
+    "┃  menu      • Full menu",
+    "┃  hi        • Open menu",
+    "┃  help      • Command help",
+    "┃  ping      • Connection test",
+    "┃  about     • Bot information",
+    "┃  features  • Feature status",
+    "┗━━━━━━━━━━━━━━━━━━━━━┛",
+    "",
+    "┏━━━ 02 • GROUP CONTROL ━━━┓",
+    "┃  groupmenu       • Group menu",
+    "┃  antilink on     • Enable Anti-Link",
+    "┃  antilink off    • Disable Anti-Link",
+    "┃  antilink status • Check status",
+    "┗━━━━━━━━━━━━━━━━━━━━━━━━━┛",
+    "",
+    "┏━━━ 03 • BOT SETTINGS ━━━┓",
+    "┃  ownermenu       • Owner menu",
+    "┃  mode status     • Check bot mode",
+    "┃  mode private    • Private mode",
+    "┃  mode public     • Public mode",
+    "┗━━━━━━━━━━━━━━━━━━━━━━━━┛",
+    "",
+    "┏━━━ 04 • EXTRA TOOLS ━━━┓",
+    "┃  toolsmenu   • Tools menu",
+    "┃  sticker     • Sticker preview",
+    "┃  aichat      • AI chat preview",
+    "┃  autoreply   • Auto Reply preview",
+    "┃  replytest   • Test a reply",
+    "┃  welcome     • Welcome preview",
+    "┃  admin       • Admin preview",
+    "┗━━━━━━━━━━━━━━━━━━━━━━━┛",
+    "",
+    "✦ Send any command exactly as shown.",
+    "✦ No dot or prefix is required.",
+    "✦ Owner controls stay private.",
+    settings?.whatsappRuntime === true
+      ? "✅ FALCON MD is connected."
+      : "◉ Local dashboard preview."
+  ].join("\n");
+}
+
+function sectionMenu(title, lines) {
+  return [
+    "╔════════════════════════════╗",
+    "║       ✦ FALCON MD ✦        ║",
+    "╚════════════════════════════╝",
+    "",
+    "   " + title,
+    "",
+    ...lines.map(line => "  ▸ " + line),
+    "",
+    "↩ Send menu to return to main menu."
+  ].join("\n");
+}
+
+const commands = {
+  menu: settings => premiumMenu(settings),
+  hi: settings => premiumMenu(settings),
+  hello: settings => premiumMenu(settings),
+  start: settings => premiumMenu(settings),
+  mainmenu: settings => premiumMenu(settings),
+  groupmenu: () => sectionMenu("GROUP CONTROL", [
+    "antilink on — enable link removal",
+    "antilink off — disable link removal",
+    "antilink status — check current group setting",
+    "welcome — welcome-message preview",
+    "admin — admin-tools preview",
+    "Note: Anti-Link works only where the bot is a group admin."
+  ]),
+  toolsmenu: () => sectionMenu("EXTRA TOOLS", [
+    "sticker — sticker-tools preview",
+    "aichat — AI-chat preview",
+    "autoreply — browser-only Auto Reply preview",
+    "replytest text — test a saved reply",
+    "welcome — welcome-message preview"
+  ]),
+  ownermenu: () => sectionMenu("OWNER CONTROL", [
+    "mode status — show current mode",
+    "mode private — only owner commands",
+    "mode public — allow general commands",
+    "botname — show bot name",
+    "owner — owner information"
+  ]),
 
   help: () =>
     "Type commands without a dot. Try: menu, ping, botname, owner, about, features, mode status, antilink status, autoreply, or replytest hello.",
