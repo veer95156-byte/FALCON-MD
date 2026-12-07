@@ -2,6 +2,29 @@
 
 FALCON MD currently has only **two live group features**: Anti-Link and Welcome Message. Both are controlled from the authenticated Chrome dashboard.
 
+## Start a separate FALCON MD for your own WhatsApp number
+
+**[Open FALCON MD in GitHub Codespaces](https://codespaces.new/veer95156-byte/FALCON-MD)**
+
+Use this link when setting up a separate bot instance. Each person must sign in to their own GitHub account and create their own Codespace. The Codespace and WhatsApp session belong to the person who creates them; this does not connect to or reuse the original owner's WhatsApp session.
+
+1. Open the link and sign in to GitHub.
+2. Tap **Create codespace**. The setup installs the project dependencies automatically.
+3. When the Codespace opens, open **Terminal → New Terminal** and run:
+
+   ```bash
+   npm run whatsapp:pair
+   ```
+
+4. When asked, enter your own WhatsApp number with country code, digits only (India: start with `91`). The terminal displays a pairing code.
+5. On your own phone, open WhatsApp → **Linked devices** → **Link a device** → **Link with phone number instead**, then enter the code shown in your Codespace. Never send this code to anyone.
+6. Wait for the terminal to say FALCON MD is connected. In the **Ports** tab, open port **8787** in your browser.
+7. On the first dashboard visit, enter the private dashboard access code shown in the terminal. Your own Chrome profile remembers it for later visits.
+
+Keep the Codespace running while you need the bot online. When it stops or sleeps, reopen the same Codespace and run `npm run whatsapp:pair` again; it will reuse that Codespace's saved session. Do not delete `.whatsapp-session-pairing/` or `.falcon-data/`.
+
+GitHub account access and Codespaces usage limits apply. The setup link creates a Codespace; it does not perform WhatsApp's phone confirmation automatically.
+
 ## Features
 
 ### Anti-Link
@@ -20,7 +43,7 @@ FALCON MD currently has only **two live group features**: Anti-Link and Welcome 
 
 No public command mode, bulk messaging, Auto Reply, AI / Sticker tools, or other group admin automation is enabled.
 
-## Run in GitHub Codespaces
+## Run an existing paired bot in GitHub Codespaces
 
 Requires Node.js 20 or newer.
 
