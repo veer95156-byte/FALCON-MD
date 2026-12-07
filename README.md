@@ -69,15 +69,17 @@ Requires Node.js 20 or newer.
 
 The pairing code, QR, session files, and credentials are private. Never share or commit them.
 
-## Local browser demo
+## Live Chrome control panel
 
-The browser dashboard is separate from WhatsApp and stores settings only in that browser's local storage. Feature switches, Auto Reply rules, Welcome templates, and Reply Test are simulations only; they do not send WhatsApp messages. To start it:
+The live dashboard is served by the WhatsApp process on port `8787`; it is not a localStorage-only preview.
 
-```bash
-python3 -m http.server 8000
-```
+1. Start the bot with `npm run whatsapp:pair` using the existing pairing session.
+2. Open Codespaces **Ports**. Forward port `8787` if needed, then click **Open in Browser**.
+3. Paste the random private access code printed in the Terminal.
+4. Use the Chrome page to switch Bot Commands, Menus & Shortcuts, and Info Commands ON/OFF. You can also edit Bot Name and Owner Name.
+5. Settings are saved in `.falcon-data/control-settings.json` and survive a bot restart.
 
-Open port 8000 from the Codespaces **Ports** tab.
+Keep the access code private. Do not share screenshots containing it. The dashboard does not offer PUBLIC mode, Auto Reply, Anti-Link deletion, bulk messaging, or group admin actions.
 
 ## Tests
 
