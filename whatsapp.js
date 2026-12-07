@@ -146,7 +146,7 @@ function getMentionJid(participant, fallbackIds = []) {
     null;
 }
 
-async function sendLinkWarning(sock, groupJid, mentionJid) {
+async function sendLinkWarning(sock, groupJid, mentionJid, signalKeyStore) {
   if (!mentionJid) {
     console.warn("[FALCON] Could not find a mentionable sender ID for the link warning.");
     return false;
@@ -165,11 +165,21 @@ async function sendLinkWarning(sock, groupJid, mentionJid) {
   ].join("\n");
 
   try {
+    // Reset this group's distribution memory before every outbound group
+    // message, not only before the revoke request.
+    try {
+      await resetGroupSenderKeyMemory(signalKeyStore, groupJid);
+      console.log("[FALCON] Refreshed group sender-key memory before link warning.");
+    } catch (resetError) {
+      console.warn("[FALCON] Could not refresh sender-key memory before warning:",
+        resetError?.message ?? resetError);
+    }
+
     await sock.sendMessage(groupJid, {
       text: warning,
       mentions: [mentionJid]
     });
-    console.log("[FALCON] Sent Hindi link warning to " + mentionJid);
+    console.log("[FALCON] Submitted Hindi link warning for " + mentionJid);
     return true;
   } catch (error) {
     console.error("[FALCON] Could not send link warning:", error?.message ?? error);
@@ -314,7 +324,7 @@ async function moderateGroupLink(sock, message, signalKeyStore) {
     return false;
   }
 
-  await sendLinkWarning(sock, jid, mentionJid);
+  await sendLinkWarning(sock, jid, mentionJid, signalKeyStore);
   return true;
 }
 
