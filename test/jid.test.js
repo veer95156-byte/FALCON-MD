@@ -42,3 +42,42 @@ test("does not match unrelated members when no LID mapping exists", async () => 
   const found = await findParticipantByJids(participants, ["999999999@lid"], {});
   assert.equal(found, null);
 });
+
+import { buildGroupDeleteKeys } from "../src/jid.js";
+
+test("builds a PN-addressed group delete key from participantAlt", async () => {
+  const keys = await buildGroupDeleteKeys({
+    remoteJid: "12345@g.us",
+    fromMe: false,
+    id: "MSG-1",
+    participant: "123456789@lid",
+    participantAlt: "919876543210@s.whatsapp.net"
+  }, { id: "12345@g.us", addressingMode: "pn" }, {});
+  assert.equal(keys[0].participant, "919876543210@s.whatsapp.net");
+  assert.equal(keys[0].id, "MSG-1");
+  assert.equal(keys[0].remoteJid, "12345@g.us");
+});
+
+test("builds a LID-addressed group delete key from participantAlt", async () => {
+  const keys = await buildGroupDeleteKeys({
+    remoteJid: "12345@g.us",
+    fromMe: false,
+    id: "MSG-2",
+    participant: "919876543210@s.whatsapp.net",
+    participantAlt: "123456789@lid"
+  }, { id: "12345@g.us", addressingMode: "lid" }, {});
+  assert.equal(keys[0].participant, "123456789@lid");
+  assert.equal(keys[0].fromMe, false);
+});
+
+test("uses the cached LID-to-PN mapping when the group is PN-addressed", async () => {
+  const keys = await buildGroupDeleteKeys({
+    remoteJid: "12345@g.us",
+    fromMe: false,
+    id: "MSG-3",
+    participant: "123456789@lid"
+  }, { id: "12345@g.us", addressingMode: "pn" }, {
+    async getPNForLID() { return "919876543210@s.whatsapp.net"; }
+  });
+  assert.equal(keys[0].participant, "919876543210@s.whatsapp.net");
+});
