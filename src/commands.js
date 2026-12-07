@@ -64,6 +64,10 @@ function premiumMenu(settings = {}) {
     "┃  owner     • Owner information",
     "┃  features  • Live feature status",
     "┃  safety    • Safety status",
+    "┃  SHORTCUTS: m menu | g group | t tools | o owner",
+    "┃  h help | p ping | s safety | f features",
+    "┃  a about | bn bot name | ow owner info",
+    "┃  ms mode status | mp private mode",
     "┗━━━━━━━━━━━━━━━━━━━┛",
     "",
     "┏━━━ 02 • OWNER CONTROL ━━━┓",
@@ -100,6 +104,20 @@ function sectionMenu(title, lines) {
     "↩ Send menu to return to main menu."
   ].join("\n");
 }
+
+const commandAliases = {
+  m: "menu",
+  g: "groupmenu",
+  t: "toolsmenu",
+  o: "ownermenu",
+  h: "help",
+  p: "ping",
+  a: "about",
+  bn: "botname",
+  ow: "owner",
+  f: "features",
+  s: "safety"
+};
 
 const commands = {
   menu: settings => premiumMenu(settings),
@@ -245,7 +263,7 @@ export function handleMessage(input, settings = {}) {
   const command = parts.shift();
   if (!command) return null;
 
-  const handler = commands[command];
+  const handler = commands[commandAliases[command] || command];
   return handler ? handler(settings, parts.join(" ")) : null;
 }
 
