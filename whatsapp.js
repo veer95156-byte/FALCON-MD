@@ -32,7 +32,7 @@ function getDashboardUrl(port) {
   const configured = process.env.FALCON_DASHBOARD_URL?.trim();
   if (configured) {
     try {
-      return new URL(configured).toString().replace(/\\/$/, "");
+      return new URL(configured).toString().replace(/\/$/, "");
     } catch {
       console.warn("[FALCON] FALCON_DASHBOARD_URL is not a valid URL.");
     }
@@ -54,13 +54,13 @@ function getDashboardUrl(port) {
 function getOwnWhatsAppJid(sock) {
   const phoneNumber = sock.user?.phoneNumber;
   if (phoneNumber) {
-    const digits = String(phoneNumber).replace(/\\D/g, "");
+    const digits = String(phoneNumber).replace(/\D/g, "");
     if (digits.length >= 8 && digits.length <= 15) return digits + "@s.whatsapp.net";
   }
 
   const candidates = [sock.user?.id, sock.user?.lid].filter(Boolean);
   for (const value of candidates) {
-    const jid = String(value).replace(/:\\d+@/, "@").trim();
+    const jid = String(value).replace(/:\d+@/, "@").trim();
     if (jid.endsWith("@s.whatsapp.net") || jid.endsWith("@lid")) return jid;
   }
   return null;
@@ -89,7 +89,7 @@ async function sendDashboardDetailsToSelf(sock, { token, port }) {
     "",
     "Keep this message private. Anyone with this code and access to the dashboard link may change your group settings.",
     "For Codespaces, sign in to the same GitHub account and keep the Codespace running."
-  ].join("\\n");
+  ].join("\n");
 
   try {
     await sock.sendMessage(ownJid, { text: message });
