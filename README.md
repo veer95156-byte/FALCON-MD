@@ -52,7 +52,7 @@ Requires Node.js 20 or newer.
 
 5. Open the Codespaces **Ports** tab. Forward port `8787` if needed, then click **Open in Browser**.
 
-6. The Chrome page asks for the private dashboard access code printed in the Terminal. Select only the code with your mouse and use the terminal's right-click **Copy** option; do not press `Ctrl+C` in the running terminal because that stops the bot. Paste the code into the browser and press **CONNECT**.
+6. The first time only, enter the private dashboard access code printed in the Terminal and press **CONNECT**. This Chrome profile remembers the access locally, so later visits connect automatically.
 
 7. Switch Anti-Link and Welcome ON/OFF and edit the welcome text. Changes are saved in `.falcon-data/control-settings.json` and survive restarts.
 
