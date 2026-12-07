@@ -97,7 +97,7 @@ async function connectToWhatsApp() {
 
       try {
         await sock.sendMessage(jid, { text: reply }, { quoted: message });
-        console.log(`Replied to command "${text.split(/\\s+/)[0]}" in ${jid}`);
+        console.log(`Replied to command "${text.trim().split(" ")[0]}" in ${jid}`);
       } catch (error) {
         console.error("Could not send command reply:", error);
       }
