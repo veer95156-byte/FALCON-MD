@@ -511,8 +511,8 @@ async function warnInactiveMembersForPanel(groupJid, participantJids) {
   const sock = getConnectedSocket();
   const { groupJid: normalized, selected } =
     await getSelectedInactiveMembers(sock, groupJid, participantJids);
-  const mentions = selected.map(member => member.jid);
-  const mentionText = selected.map(member => "@" + member.jid.split("@")[0].split(":")[0]).join(" ");
+  const mentions = selected.map(member => member.mentionJid || member.actionJid || member.jid);
+  const mentionText = selected.map(member => "@" + (member.mentionJid || member.actionJid || member.jid).split("@")[0].split(":")[0]).join(" ");
   const message = [
     "⚠️ समूह गतिविधि संबंधी सूचना",
     "",
@@ -524,7 +524,7 @@ async function warnInactiveMembersForPanel(groupJid, participantJids) {
   ].join("\n");
 
   await sock.sendMessage(normalized, { text: message, mentions });
-  await inactivityTracker.markWarned(normalized, mentions);
+  await inactivityTracker.markWarned(normalized, selected.map(member => member.jid));
   return { warned: mentions.length };
 }
 
@@ -547,14 +547,21 @@ async function removeInactiveMembersForPanel(groupJid, participantJids) {
     throw new Error("Inactive members ko remove karne ke liye bot ko group admin banana hoga.");
   }
 
-  const requested = selected.map(member => member.jid);
+  const requested = selected.map(member => member.actionJid || member.jid);
   const results = await sock.groupParticipantsUpdate(normalized, requested, "remove");
+  const responseItems = Array.isArray(results) ? results : [];
   return {
-    results: (results || []).map(item => ({
-      jid: normalizeMemberJid(item.jid),
-      status: String(item.status || ""),
-      success: String(item.status || "") === "200"
-    }))
+    results: requested.map((requestedJid, index) => {
+      const item = responseItems.find(candidate =>
+        normalizeMemberJid(candidate.jid) === normalizeMemberJid(requestedJid)
+      ) || responseItems[index];
+      const status = String(item?.status || "");
+      return {
+        jid: normalizeMemberJid(item?.jid || requestedJid),
+        status,
+        success: status === "200"
+      };
+    })
   };
 }
 
