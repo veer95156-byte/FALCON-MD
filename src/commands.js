@@ -53,7 +53,9 @@ const commands = {
     "│ botname    - Show configured bot name",
     "│ owner      - Owner information",
     "│ about      - Bot project status",
-    "│ features   - Show local feature settings",
+    "│ features   - Show feature status",
+    "│ mode status - Show PRIVATE/PUBLIC mode",
+    "│ mode private/public - Owner-only mode control",
     "├────〔 GROUP FEATURES 〕────",
     "│ antilink on     - Enable group link removal (owner)",
     "│ antilink off    - Disable group link removal (owner)",
@@ -71,7 +73,7 @@ const commands = {
   ].join("\n"),
 
   help: () =>
-    "Type a command by itself, without a dot. Try: menu, ping, botname, owner, about, features, autoreply, or replytest hello.",
+    "Type commands without a dot. Try: menu, ping, botname, owner, about, features, mode status, antilink status, autoreply, or replytest hello.",
 
   ping: settings => settings?.whatsappRuntime === true ? "Pong! FALCON MD is connected to WhatsApp." : "Pong! FALCON MD command demo is running.",
 
@@ -100,7 +102,9 @@ const commands = {
         : `${label}: ${settings?.features?.[key] === true ? "ON" : "OFF"}`
     ),
     "",
-    "These are dashboard previews only; no WhatsApp actions are connected."
+    settings?.whatsappRuntime === true
+      ? "Anti-Link is a live per-group control; other feature switches are dashboard previews."
+      : "These are dashboard previews only; no WhatsApp actions are connected."
   ].join("\n"),
 
   welcome: settings => {
