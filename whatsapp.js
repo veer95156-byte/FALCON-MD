@@ -385,10 +385,15 @@ async function connectToWhatsApp(dashboardInfo = null) {
             console.log("[FALCON] Inactivity baseline reset after an extended bot downtime.");
           }
           if (heartbeatTimer) clearInterval(heartbeatTimer);
-          heartbeatTimer = setInterval(() => {
-            inactivityTracker.heartbeat().catch(error =>
-              console.error("[FALCON] Inactivity heartbeat failed:", error?.message ?? error)
-            );
+          heartbeatTimer = setInterval(async () => {
+            try {
+              const heartbeat = await inactivityTracker.heartbeat();
+              if (heartbeat.resetAfterDowntime) {
+                console.log("[FALCON] Inactivity baseline reset after a long pause.");
+              }
+            } catch (error) {
+              console.error("[FALCON] Inactivity heartbeat failed:", error?.message ?? error);
+            }
           }, 60_000);
           heartbeatTimer.unref?.();
         } catch (error) {
