@@ -1,29 +1,45 @@
 # FALCON MD
 
-FALCON MD currently has only **two live group features**: Anti-Link and Welcome Message. Both are controlled from the authenticated Chrome dashboard.
+FALCON MD currently has only **two live group features**: Anti-Link and Welcome Message. Both are controlled from the authenticated dashboard.
 
-## Start a separate FALCON MD for your own WhatsApp number
+## Deploy FALCON MD to an always-on server (Render)
+
+**[Deploy FALCON MD to Render](https://render.com/deploy?repo=https://github.com/veer95156-byte/FALCON-MD)**
+
+This Blueprint creates one Render web service in Singapore with a paid always-on compute plan and a 1 GB persistent disk. The persistent disk stores the WhatsApp login session, dashboard access code, and settings across service restarts and deployments.
+
+1. Open the Deploy link and sign in to your own Render account. Connect GitHub when asked and select this repository.
+2. Review the service and pricing before approving. The Blueprint uses the `0.5c-512mb` plan and a 1 GB disk. Render currently lists this compute plan at US$7/month and disk storage at US$0.25/GB/month; taxes and any additional usage may apply.
+3. During setup, enter your own WhatsApp number in `WHATSAPP_PAIRING_NUMBER` using digits only with country code (India: 91 followed by your number). Do not put a plus sign, spaces, or dashes.
+4. Deploy. Open the service's **Logs** page. The first startup prints a WhatsApp pairing code and the first-time dashboard access code. Keep the logs private; do not share either code or screenshots of them.
+5. On your own phone, open WhatsApp → **Linked devices** → **Link a device** → **Link with phone number instead**, then enter the pairing code from the private Render logs.
+6. After the terminal/logs report that FALCON MD is connected, remove the `WHATSAPP_PAIRING_NUMBER` environment variable from Render and apply the change. The linked WhatsApp session stays in the persistent disk.
+7. Open the service's `onrender.com` URL in Chrome. Enter the dashboard access code from the first-start logs once. Your own Chrome profile remembers it.
+8. Switch Anti-Link and Welcome ON/OFF and edit the welcome message from the dashboard.
+
+Use **one Render service per WhatsApp account**. To set up a separate bot for a friend, the friend must deploy their own separate service, use their own WhatsApp number, and keep their own dashboard code and session private. Never copy a session folder or share a pairing code/access code.
+
+Render paid services do not spin down like free services, but no hosting provider can guarantee uninterrupted 100% uptime. Render may restart a service for maintenance or deployments; the persistent disk preserves the stored session across these restarts. Keep the service on one instance because a WhatsApp session must not be opened by two bot processes at the same time.
+
+## Start a separate FALCON MD in GitHub Codespaces (alternative)
 
 **[Open FALCON MD in GitHub Codespaces](https://codespaces.new/veer95156-byte/FALCON-MD)**
 
-Use this link when setting up a separate bot instance. Each person must sign in to their own GitHub account and create their own Codespace. The Codespace and WhatsApp session belong to the person who creates them; this does not connect to or reuse the original owner's WhatsApp session.
+Each person must create their own Codespace and use their own WhatsApp account. Codespaces can stop or sleep, so this option is not intended for continuous 24/7 operation.
 
 1. Open the link and sign in to GitHub.
-2. Tap **Create codespace**. The setup installs the project dependencies automatically.
-3. When the Codespace opens, open **Terminal → New Terminal** and run:
+2. Tap **Create codespace**. The setup installs project dependencies automatically.
+3. Open **Terminal → New Terminal** and run:
 
    ```bash
    npm run whatsapp:pair
    ```
 
-4. When asked, enter your own WhatsApp number with country code, digits only (India: start with `91`). The terminal displays a pairing code.
-5. On your own phone, open WhatsApp → **Linked devices** → **Link a device** → **Link with phone number instead**, then enter the code shown in your Codespace. Never send this code to anyone.
-6. Wait for the terminal to say FALCON MD is connected. In the **Ports** tab, open port **8787** in your browser.
-7. On the first dashboard visit, enter the private dashboard access code shown in the terminal. Your own Chrome profile remembers it for later visits.
+4. Enter your own WhatsApp number with country code, digits only. The terminal displays a pairing code.
+5. On your phone, open WhatsApp → **Linked devices** → **Link a device** → **Link with phone number instead**, then enter the code.
+6. Open port **8787** in the Codespaces **Ports** tab and enter the private dashboard access code shown in the terminal.
 
-Keep the Codespace running while you need the bot online. When it stops or sleeps, reopen the same Codespace and run `npm run whatsapp:pair` again; it will reuse that Codespace's saved session. Do not delete `.whatsapp-session-pairing/` or `.falcon-data/`.
-
-GitHub account access and Codespaces usage limits apply. The setup link creates a Codespace; it does not perform WhatsApp's phone confirmation automatically.
+Do not delete `.whatsapp-session-pairing/` or `.falcon-data/`.
 
 ## Features
 
@@ -77,9 +93,9 @@ Requires Node.js 20 or newer.
 
 6. The first time only, enter the private dashboard access code printed in the Terminal and press **CONNECT**. This Chrome profile remembers the access locally, so later visits connect automatically.
 
-7. Switch Anti-Link and Welcome ON/OFF and edit the welcome text. Changes are saved in `.falcon-data/control-settings.json` and survive restarts.
+7. Changes to Anti-Link and Welcome Message are saved in `.falcon-data/control-settings.json`.
 
-Keep the access code private. Do not share it in messages or screenshots.
+Keep the dashboard access code private. Do not share it in messages or screenshots.
 
 ## Important account-risk note
 
@@ -87,4 +103,4 @@ This project uses **Baileys**, an unofficial WhatsApp Web integration. It is not
 
 ## Session security
 
-The `.whatsapp-session/`, `.whatsapp-session-pairing/`, `.env`, and `.falcon-data/` directories are excluded from Git. Never commit QR codes, pairing codes, session files, tokens, or passwords.
+The `.whatsapp-session/`, `.whatsapp-session-pairing/`, `.env`, and `.falcon-data/` directories are excluded from Git. Never commit QR codes, pairing codes, session files, tokens, phone numbers, or passwords.
