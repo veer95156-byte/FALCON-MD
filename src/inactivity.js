@@ -134,8 +134,22 @@ export class InactivityTracker {
 
   async heartbeat() {
     await this.load();
-    this.data.heartbeatAt = this.now();
+    const now = this.now();
+    const previousHeartbeat = Number(this.data.heartbeatAt || 0);
+    const hadLongGap = previousHeartbeat > 0 && now - previousHeartbeat > 5 * 60 * 1000;
+
+    if (hadLongGap) {
+      for (const group of Object.values(this.data.groups || {})) {
+        for (const member of Object.values(group.members || {})) {
+          member.lastActiveAt = now;
+          member.warnedAt = null;
+        }
+      }
+    }
+
+    this.data.heartbeatAt = now;
     await this.save();
+    return { resetAfterDowntime: hadLongGap };
   }
 
   async recordMessage(groupJid, senderIds, pushName = "") {
