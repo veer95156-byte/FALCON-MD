@@ -57,7 +57,8 @@ test("WhatsApp runtime reflects the live connection in menu and status commands"
     botName: "FALCON MD",
     ownerName: "Bot Owner"
   };
-  assert.match(handleMessage("menu", runtime), /WhatsApp connected/i);
+  assert.match(handleMessage("menu", runtime), /FALCON MD is connected/i);
+  assert.match(handleMessage("menu", runtime), /MODE: PRIVATE/i);
   assert.match(handleMessage("ping", runtime), /connected to WhatsApp/i);
   assert.match(handleMessage("about", runtime), /WhatsApp-linked command bot/i);
   assert.match(handleMessage("botname", runtime), /server setting/i);
