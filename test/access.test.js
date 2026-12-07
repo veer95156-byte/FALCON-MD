@@ -6,32 +6,21 @@ import {
   isOwnerChat
 } from "../src/access.js";
 
-test("mode command supports private, public, status and aliases", () => {
+test("mode parser accepts private/public/status requests and extra spaces", () => {
   assert.equal(parseModeCommand("mode private"), "private");
   assert.equal(parseModeCommand("MODE PUBLIC"), "public");
   assert.equal(parseModeCommand("mode"), "status");
   assert.equal(parseModeCommand("botmode status"), "status");
   assert.equal(parseModeCommand("privacy public"), "public");
+  assert.equal(parseModeCommand("  mode   status  "), "status");
   assert.equal(parseModeCommand("mode admin"), null);
   assert.equal(parseModeCommand("hello"), null);
 });
 
-test("regular commands are public, but owner and moderation controls are private", () => {
-  assert.equal(isPublicCommand("menu", "public"), true);
-  assert.equal(isPublicCommand("hi", "public"), true);
-  assert.equal(isPublicCommand("hello", "public"), true);
-  assert.equal(isPublicCommand("start", "public"), true);
-  assert.equal(isPublicCommand("groupmenu", "public"), true);
-  assert.equal(isPublicCommand("toolsmenu", "public"), true);
-  assert.equal(isPublicCommand("ownermenu", "public"), false);
-  assert.equal(isPublicCommand("ping", "public"), true);
-  assert.equal(isPublicCommand("features", "public"), true);
-  assert.equal(isPublicCommand("welcome", "public"), true);
-  assert.equal(isPublicCommand("autoreply", "public"), true);
-  assert.equal(isPublicCommand("replytest hello", "public"), true);
-  assert.equal(isPublicCommand("owner", "public"), false);
-  assert.equal(isPublicCommand("antilink on", "public"), false);
-  assert.equal(isPublicCommand("mode private", "public"), false);
+test("public command execution is disabled in every mode", () => {
+  assert.equal(isPublicCommand("menu", "public"), false);
+  assert.equal(isPublicCommand("ping", "public"), false);
+  assert.equal(isPublicCommand("welcome", "public"), false);
   assert.equal(isPublicCommand("menu", "private"), false);
 });
 
