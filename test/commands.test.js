@@ -21,6 +21,22 @@ test("main menu lists only supported low-automation live commands", () => {
   assert.doesNotMatch(result, /antilink on|aichat|autoreply|replytest|sticker/i);
 });
 
+test("shortcuts map to their full command responses", () => {
+  const pairs = [
+    ["m", "menu"], ["g", "groupmenu"], ["t", "toolsmenu"],
+    ["o", "ownermenu"], ["h", "help"], ["p", "ping"],
+    ["a", "about"], ["bn", "botname"], ["ow", "owner"],
+    ["f", "features"], ["s", "safety"]
+  ];
+  for (const [shortcut, full] of pairs) {
+    assert.equal(
+      handleMessage(shortcut, { whatsappRuntime: true, botMode: "PRIVATE", botName: "FALCON MD" }),
+      handleMessage(full, { whatsappRuntime: true, botMode: "PRIVATE", botName: "FALCON MD" }),
+      shortcut + " should match " + full
+    );
+  }
+});
+
 test("greetings open the premium menu card", () => {
   for (const command of ["hi", "hii", "hey", "hello", "start", "menu", "mainmenu"]) {
     const result = handleMessage(command, { whatsappRuntime: true, botMode: "PRIVATE" });
