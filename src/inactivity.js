@@ -223,8 +223,11 @@ export class InactivityTracker {
       if (inactiveMs < INACTIVE_AFTER_MS) continue;
 
       const fallbackName = jid.split("@")[0].split(":")[0];
+      const actionJid = normalizeMemberJid(participant.id || jid);
       result.push({
         jid,
+        actionJid,
+        mentionJid: actionJid,
         displayName: record.displayName || participant.notify || participant.name || fallbackName,
         lastActiveAt: record.lastActiveAt,
         inactiveDays: Math.floor(inactiveMs / (24 * 60 * 60 * 1000)),
