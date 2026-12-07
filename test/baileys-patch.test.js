@@ -23,7 +23,7 @@ const lidMappingFixture = [
   "    return null;",
   "  }",
   "}"
-].join("\\n");
+].join("\n");
 
 const messagesSendFixture = [
   "const lidResults = result.list.filter(a => !!a.lid);",
@@ -38,23 +38,23 @@ const messagesSendFixture = [
   "  }",
   "}",
   "const extracted = extractDeviceJids(result.list);"
-].join("\\n");
+].join("\n");
 
 test("patches LID mapping store to report only new mappings under a mutex", () => {
   const result = patchBaileysLidMappingSource(lidMappingFixture);
   assert.equal(result.changed, true);
   assert.match(result.source, /makeMutex/);
-  assert.match(result.source, /this\\.storeMutex\\.mutex/);
-  assert.match(result.source, /return Object\\.entries\\(pairMap\\)\\.map/);
+  assert.match(result.source, /this\.storeMutex\.mutex/);
+  assert.match(result.source, /return Object\.entries\(pairMap\)\.map/);
 });
 
 test("patches device refresh so only newly mapped LIDs are force-refreshed", () => {
   const result = patchBaileysMessagesSendSource(messagesSendFixture);
   assert.equal(result.changed, true);
   assert.match(result.source, /const newLidUsers = new Set/);
-  assert.match(result.source, /assertSessions\\(newLids, true\\)/);
-  assert.match(result.source, /assertSessions\\(knownLids\\)/);
-  assert.doesNotMatch(result.source, /assertSessions\\(lids, true\\)/);
+  assert.match(result.source, /assertSessions\(newLids, true\)/);
+  assert.match(result.source, /assertSessions\(knownLids\)/);
+  assert.doesNotMatch(result.source, /assertSessions\(lids, true\)/);
 });
 
 test("both patches are idempotent", () => {
@@ -70,6 +70,6 @@ test("both patches are idempotent", () => {
 test("refuses to patch an unknown Baileys messages-send layout", () => {
   assert.throws(
     () => patchBaileysMessagesSendSource("const extracted = extractDeviceJids(result);"),
-    /did not match the expected 7\\.1\\.1 layout/
+    /did not match the expected 7\.1\.1 layout/
   );
 });
