@@ -18,6 +18,12 @@ test("mode command supports private, public, status and aliases", () => {
 
 test("regular commands are public, but owner and moderation controls are private", () => {
   assert.equal(isPublicCommand("menu", "public"), true);
+  assert.equal(isPublicCommand("hi", "public"), true);
+  assert.equal(isPublicCommand("hello", "public"), true);
+  assert.equal(isPublicCommand("start", "public"), true);
+  assert.equal(isPublicCommand("groupmenu", "public"), true);
+  assert.equal(isPublicCommand("toolsmenu", "public"), true);
+  assert.equal(isPublicCommand("ownermenu", "public"), false);
   assert.equal(isPublicCommand("ping", "public"), true);
   assert.equal(isPublicCommand("features", "public"), true);
   assert.equal(isPublicCommand("welcome", "public"), true);
