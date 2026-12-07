@@ -105,6 +105,15 @@
     .autoreply-field input::placeholder,.autoreply-field textarea::placeholder { color:#708270; }
     .add-rule-btn { min-height:44px; padding:0 16px; border-radius:10px; border:1px solid rgba(230,211,164,.36); color:#1a2114; background:linear-gradient(135deg,#e0c68f,#b7c58e); font-size:11px; font-weight:850; white-space:nowrap; }
     .autoreply-help { margin:8px 0 14px; color:var(--muted); font-size:10px; }
+    .reply-all-box { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) auto; gap:10px; align-items:end; padding:13px; margin-bottom:16px; border:1px solid rgba(216,184,121,.2); border-radius:12px; background:rgba(216,184,121,.045); }
+    .reply-all-toggle { display:flex; align-items:center; gap:9px; min-height:42px; color:#e4ddc7; font-size:11px; font-weight:800; }
+    .reply-all-toggle input { width:17px; height:17px; accent-color:#b7c58e; }
+    .reply-all-text { display:flex; flex-direction:column; gap:5px; min-width:0; }
+    .reply-all-text label { color:#cbd6c2; font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    .reply-all-text textarea { width:100%; min-width:0; min-height:42px; max-height:96px; padding:10px 11px; border:1px solid var(--line-strong); border-radius:10px; outline:none; background:#09170f; color:var(--text); resize:vertical; }
+    .reply-all-text textarea:focus { border-color:rgba(166,189,130,.75); box-shadow:0 0 0 3px rgba(166,189,130,.10); }
+    .save-default-btn { min-height:42px; padding:0 14px; border:1px solid rgba(230,211,164,.36); border-radius:10px; color:#1a2114; background:linear-gradient(135deg,#e0c68f,#b7c58e); font-size:10px; font-weight:850; white-space:nowrap; }
+    .reply-all-help { grid-column:1 / -1; margin:-2px 0 0; color:var(--muted); font-size:10px; }
     .rules-heading { display:flex; justify-content:space-between; gap:12px; align-items:center; margin:12px 0 8px; color:#cbd6c2; font-size:10px; font-weight:850; letter-spacing:.13em; text-transform:uppercase; }
     .rules-list { display:grid; gap:8px; }
     .rule-row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:rgba(5,17,10,.35); }
@@ -152,12 +161,21 @@
     .notice strong { color:#e6cc99; }
     footer { margin-top:18px; text-align:center; color:#758573; font-size:10px; letter-spacing:.04em; }
     @media (max-width:820px) { .main-grid { grid-template-columns:1fr; } }
-    @media (max-width:820px) { .autoreply-form { grid-template-columns:1fr 1fr; } .add-rule-btn { grid-column:1 / -1; min-height:40px; } }
+    @media (max-width:820px) {
+      .autoreply-form { grid-template-columns:1fr 1fr; }
+      .add-rule-btn { grid-column:1 / -1; min-height:40px; }
+      .reply-all-box { grid-template-columns:1fr 1fr; }
+      .reply-all-toggle { grid-column:1 / -1; }
+      .save-default-btn { grid-column:1 / -1; min-height:40px; }
+      .reply-all-help { grid-column:1 / -1; }
+    }
     @media (max-width:560px) {
       .app { width:min(100% - 24px,480px); padding-top:18px; }
       .autoreply-body { padding:14px; }
       .autoreply-form { grid-template-columns:1fr; }
       .add-rule-btn { grid-column:auto; }
+      .reply-all-box { grid-template-columns:1fr; }
+      .reply-all-toggle,.save-default-btn,.reply-all-help { grid-column:auto; }
       .reply-test { grid-template-columns:1fr; }
       .test-reply-btn { min-height:40px; }
       .topbar { align-items:flex-start; flex-direction:column; margin-bottom:23px; }
@@ -254,6 +272,18 @@
         <span class="panel-meta">Local browser demo · maximum 20 rules</span>
       </div>
       <div class="autoreply-body">
+        <div class="reply-all-box">
+          <label class="reply-all-toggle" for="auto-reply-all">
+            <input type="checkbox" id="auto-reply-all">
+            <span>Reply to every incoming message</span>
+          </label>
+          <div class="reply-all-text">
+            <label for="auto-reply-default">Default reply for all other messages</label>
+            <textarea id="auto-reply-default" maxlength="240" placeholder="Thanks for your message! We will get back to you soon."></textarea>
+          </div>
+          <button id="save-default-reply" class="save-default-btn" type="button">SAVE DEFAULT REPLY</button>
+          <p class="reply-all-help">When enabled, matching trigger rules take priority. Any message without a matching trigger gets this default reply. This is a local preview only.</p>
+        </div>
         <div class="autoreply-form">
           <div class="autoreply-field">
             <label for="reply-trigger">Trigger word or phrase</label>
@@ -349,7 +379,7 @@
   </main>
 
   <script type="module">
-    import { handleMessage, matchAutoReply } from "./src/commands.js";
+    import { handleMessage, getAutoReplyResult } from "./src/commands.js";
 
     const STORAGE_KEY = "falcon-md-browser-settings-v1";
     const DEFAULT_SETTINGS = {
@@ -357,7 +387,9 @@
       ownerName: "",
       welcomeMessage: "Welcome {name} to {group}! Please read the group rules and enjoy your stay.",
       features: { welcome: false, antilink: false, admin: false, sticker: false, aichat: false, autoreply: false },
-      autoReplyRules: []
+      autoReplyRules: [],
+      autoReplyAll: true,
+      autoReplyDefault: "Thanks for your message! We received it and will get back to you soon."
     };
 
     const output = document.querySelector("#output");
@@ -386,7 +418,11 @@
                   rule && typeof rule.trigger === "string" && typeof rule.reply === "string"
                   && rule.trigger.trim() && rule.reply.trim()
                 ).map(rule => ({ trigger: rule.trigger.trim().slice(0, 80), reply: rule.reply.trim().slice(0, 240) }))
-              : []
+              : [],
+            autoReplyAll: parsed.autoReplyAll !== false,
+            autoReplyDefault: typeof parsed.autoReplyDefault === "string"
+              ? parsed.autoReplyDefault.slice(0, 240)
+              : DEFAULT_SETTINGS.autoReplyDefault
           };
         }
       } catch {
@@ -396,6 +432,8 @@
       botNameInput.value = currentSettings.botName;
       ownerNameInput.value = currentSettings.ownerName;
       welcomeInput.value = currentSettings.welcomeMessage;
+      document.querySelector("#auto-reply-all").checked = currentSettings.autoReplyAll === true;
+      document.querySelector("#auto-reply-default").value = currentSettings.autoReplyDefault;
       renderAutoReplyRules();
       document.querySelectorAll("[data-feature]").forEach(toggle => {
         toggle.checked = currentSettings.features[toggle.dataset.feature] === true;
@@ -423,7 +461,10 @@
         features: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.features).map(key => [
           key, document.querySelector('[data-feature="' + key + '"]').checked
         ])),
-        autoReplyRules: currentSettings.autoReplyRules
+        autoReplyRules: currentSettings.autoReplyRules,
+        autoReplyAll: document.querySelector("#auto-reply-all").checked,
+        autoReplyDefault: document.querySelector("#auto-reply-default").value.trim().slice(0, 240)
+          || DEFAULT_SETTINGS.autoReplyDefault
       };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(currentSettings));
@@ -442,6 +483,8 @@
       document.querySelectorAll("[data-feature]").forEach(toggle => { toggle.checked = false; });
       document.querySelector("#reply-trigger").value = "";
       document.querySelector("#reply-text").value = "";
+      document.querySelector("#auto-reply-all").checked = currentSettings.autoReplyAll;
+      document.querySelector("#auto-reply-default").value = currentSettings.autoReplyDefault;
       document.querySelector("#reply-test-message").value = "";
       document.querySelector("#reply-test-result").textContent = "A matching saved reply will appear here. Nothing is sent to WhatsApp.";
       renderAutoReplyRules();
@@ -550,14 +593,17 @@
         result.textContent = "Enter a sample message to test your saved rules.";
         return;
       }
-      if (currentSettings.features.autoreply !== true) {
-        result.textContent = "Auto Reply preview is OFF. Turn it ON in Feature Preview Switches to test rules.";
+      const replyResult = getAutoReplyResult(sample, currentSettings);
+      if (!replyResult) {
+        result.textContent = currentSettings.features.autoreply !== true
+          ? "Auto Reply preview is OFF. Turn it ON in Feature Preview Switches to test rules."
+          : "No reply is configured. Turn on Reply to every message or add a trigger rule.";
         return;
       }
-      const reply = matchAutoReply(sample, currentSettings.autoReplyRules);
-      result.textContent = reply
-        ? "MATCHED REPLY (PREVIEW ONLY): " + reply
-        : "No rule matched this sample. Check the trigger phrase or add a rule.";
+      const label = replyResult.source === "rule"
+        ? "MATCHED TRIGGER REPLY (PREVIEW ONLY): "
+        : "DEFAULT REPLY TO EVERY MESSAGE (PREVIEW ONLY): ";
+      result.textContent = label + replyResult.reply + "\\nNothing is sent to WhatsApp.";
     }
 
     function addLine(text, className) {
@@ -597,6 +643,19 @@
     document.querySelector("#reset-settings").addEventListener("click", resetSettings);
     document.querySelector("#add-reply-rule").addEventListener("click", addAutoReplyRule);
     document.querySelector("#test-auto-reply").addEventListener("click", testAutoReply);
+    document.querySelector("#save-default-reply").addEventListener("click", () => {
+      currentSettings.autoReplyAll = document.querySelector("#auto-reply-all").checked;
+      currentSettings.autoReplyDefault = document.querySelector("#auto-reply-default").value.trim().slice(0, 240)
+        || DEFAULT_SETTINGS.autoReplyDefault;
+      persistSettings("Default reply settings saved in this browser.");
+      document.querySelector("#reply-test-result").textContent =
+        currentSettings.autoReplyAll
+          ? "Reply-to-every-message mode is ON for local testing."
+          : "Reply-to-every-message mode is OFF. Trigger rules can still be tested.";
+    });
+    document.querySelector("#auto-reply-all").addEventListener("change", () => {
+      settingsStatus.textContent = "Reply-to-every-message setting changed. Click SAVE DEFAULT REPLY to keep it.";
+    });
     document.querySelector("#reply-test-message").addEventListener("keydown", event => {
       if (event.key === "Enter") {
         event.preventDefault();
