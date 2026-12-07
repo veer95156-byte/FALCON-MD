@@ -108,3 +108,63 @@ test("dashboard access code stays the same after restarting the bot", async () =
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("inactive member endpoints are authenticated and limit batches to ten", async t => {
+  const token = createControlToken();
+  let warned = 0;
+  let removed = 0;
+  const groupJid = "120363000000000000@g.us";
+  const server = await startControlPanel({
+    token,
+    port: 0,
+    getSettings: () => ({ connected: true }),
+    updateSettings: async () => {},
+    getInactiveGroups: async () => [{ jid: groupJid, subject: "Test Group", memberCount: 20 }],
+    getInactiveMembers: async jid => [{ jid: "919000000001@s.whatsapp.net", warnedAt: null }],
+    warnInactiveMembers: async (jid, members) => { warned = members.length; return { warned }; },
+    removeInactiveMembers: async (jid, members) => { removed = members.length; return { results: members.map(memberJid => ({ jid: memberJid, success: true })) }; }
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+
+  const base = "http://127.0.0.1:" + server.address().port;
+  const unauthorized = await fetch(base + "/api/inactivity/groups");
+  assert.equal(unauthorized.status, 401);
+
+  const headers = {
+    Authorization: "Bearer " + token,
+    "Content-Type": "application/json"
+  };
+  const groups = await fetch(base + "/api/inactivity/groups", { headers });
+  assert.equal(groups.status, 200);
+  assert.equal((await groups.json()).groups[0].jid, groupJid);
+
+  const tooMany = await fetch(base + "/api/inactivity/warn", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      groupJid,
+      participantJids: Array.from({ length: 11 }, (_, index) => `9190000000${String(index).padStart(2, "0")}@s.whatsapp.net`)
+    })
+  });
+  assert.equal(tooMany.status, 400);
+  assert.equal(warned, 0);
+
+  const member = "919000000001@s.whatsapp.net";
+  const warning = await fetch(base + "/api/inactivity/warn", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ groupJid, participantJids: [member] })
+  });
+  assert.equal(warning.status, 200);
+  assert.equal((await warning.json()).warned, 1);
+  assert.equal(warned, 1);
+
+  const removal = await fetch(base + "/api/inactivity/remove", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ groupJid, participantJids: [member] })
+  });
+  assert.equal(removal.status, 200);
+  assert.equal((await removal.json()).results[0].success, true);
+  assert.equal(removed, 1);
+});
