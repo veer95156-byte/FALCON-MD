@@ -55,9 +55,11 @@ const commands = {
     "│ about      - Bot project status",
     "│ features   - Show local feature settings",
     "├────〔 GROUP FEATURES 〕────",
-    "│ welcome    - Welcome message preview",
-    "│ antilink   - Link moderation preview",
-    "│ admin      - Admin commands preview",
+    "│ antilink on     - Enable group link removal (owner)",
+    "│ antilink off    - Disable group link removal (owner)",
+    "│ antilink status - Check this group setting",
+    "│ welcome         - Welcome message preview",
+    "│ admin           - Admin commands preview",
     "├────〔 EXTRA FEATURES 〕─────",
     "│ sticker    - Sticker tools preview",
     "│ aichat     - AI chat preview",
@@ -93,7 +95,9 @@ const commands = {
   features: settings => [
     "FALCON MD — LOCAL FEATURE SETTINGS",
     ...Object.entries(featureLabels).map(([key, label]) =>
-      `${label}: ${settings?.features?.[key] === true ? "ON" : "OFF"}`
+      key === "antilink" && settings?.whatsappRuntime === true
+        ? "Anti-Link: per-group setting (use antilink status)"
+        : `${label}: ${settings?.features?.[key] === true ? "ON" : "OFF"}`
     ),
     "",
     "These are dashboard previews only; no WhatsApp actions are connected."
