@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findParticipantByJids, normalizeJid, resolveJidAliases } from "../src/jid.js";
+import { buildGroupDeleteKeys, findParticipantByJids, normalizeJid, resolveJidAliases } from "../src/jid.js";
 
 test("normalizes device JIDs and raw phone numbers", () => {
   assert.equal(normalizeJid("919876543210:4@s.whatsapp.net"), "919876543210@s.whatsapp.net");
@@ -43,41 +43,30 @@ test("does not match unrelated members when no LID mapping exists", async () => 
   assert.equal(found, null);
 });
 
-import { buildGroupDeleteKeys } from "../src/jid.js";
+test("stores participant LID and PN pair from metadata", async () => {
+  const stored = [];
+  await findParticipantByJids(
+    [{ id: "123456789@lid", phoneNumber: "919876543210@s.whatsapp.net", admin: null }],
+    ["123456789@lid"],
+    { async storeLIDPNMappings(items) { stored.push(...items); } }
+  );
+  assert.deepEqual(stored, [{ lid: "123456789@lid", pn: "919876543210@s.whatsapp.net" }]);
+});
 
-test("builds a PN-addressed group delete key from participantAlt", async () => {
-  const keys = await buildGroupDeleteKeys({
+test("uses the exact original WhatsApp message key for deletion", () => {
+  const messageKey = {
     remoteJid: "12345@g.us",
     fromMe: false,
     id: "MSG-1",
     participant: "123456789@lid",
     participantAlt: "919876543210@s.whatsapp.net"
-  }, { id: "12345@g.us", addressingMode: "pn" }, {});
-  assert.equal(keys[0].participant, "919876543210@s.whatsapp.net");
-  assert.equal(keys[0].id, "MSG-1");
-  assert.equal(keys[0].remoteJid, "12345@g.us");
+  };
+  const [deleteKey] = buildGroupDeleteKeys(messageKey);
+  assert.deepEqual(deleteKey, messageKey);
+  assert.notEqual(deleteKey, messageKey);
 });
 
-test("builds a LID-addressed group delete key from participantAlt", async () => {
-  const keys = await buildGroupDeleteKeys({
-    remoteJid: "12345@g.us",
-    fromMe: false,
-    id: "MSG-2",
-    participant: "919876543210@s.whatsapp.net",
-    participantAlt: "123456789@lid"
-  }, { id: "12345@g.us", addressingMode: "lid" }, {});
-  assert.equal(keys[0].participant, "123456789@lid");
-  assert.equal(keys[0].fromMe, false);
-});
-
-test("uses the cached LID-to-PN mapping when the group is PN-addressed", async () => {
-  const keys = await buildGroupDeleteKeys({
-    remoteJid: "12345@g.us",
-    fromMe: false,
-    id: "MSG-3",
-    participant: "123456789@lid"
-  }, { id: "12345@g.us", addressingMode: "pn" }, {
-    async getPNForLID() { return "919876543210@s.whatsapp.net"; }
-  });
-  assert.equal(keys[0].participant, "919876543210@s.whatsapp.net");
+test("refuses to build a delete key without a complete message key", () => {
+  assert.deepEqual(buildGroupDeleteKeys(null), []);
+  assert.deepEqual(buildGroupDeleteKeys({ remoteJid: "12345@g.us" }), []);
 });
