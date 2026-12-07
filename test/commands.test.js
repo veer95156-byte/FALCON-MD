@@ -21,6 +21,23 @@ test("menu command lists the FALCON MD demo commands", () => {
   assert.match(result, /replytest/);
 });
 
+test("hi, hello, start and menu open the premium menu card", () => {
+  for (const command of ["hi", "hello", "start", "menu", "mainmenu"]) {
+    const result = handleMessage(command, { whatsappRuntime: true, botMode: "PUBLIC" });
+    assert.match(result, /FALCON MD/);
+    assert.match(result, /PREMIUM CONTROL/);
+    assert.match(result, /GROUP CONTROL/);
+    assert.match(result, /BOT SETTINGS/);
+    assert.match(result, /MODE: PUBLIC/);
+  }
+});
+
+test("premium menu sections show their own command cards", () => {
+  assert.match(handleMessage("groupmenu"), /GROUP CONTROL/);
+  assert.match(handleMessage("toolsmenu"), /EXTRA TOOLS/);
+  assert.match(handleMessage("ownermenu"), /OWNER CONTROL/);
+});
+
 test("commands are case-insensitive and ignore surrounding spaces", () => {
   assert.match(handleMessage("  PING  "), /Pong!/);
 });
