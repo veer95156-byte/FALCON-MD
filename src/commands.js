@@ -114,6 +114,8 @@ function sectionMenu(title, lines) {
 const commands = {
   menu: settings => premiumMenu(settings),
   hi: settings => premiumMenu(settings),
+  hii: settings => premiumMenu(settings),
+  hey: settings => premiumMenu(settings),
   hello: settings => premiumMenu(settings),
   start: settings => premiumMenu(settings),
   mainmenu: settings => premiumMenu(settings),
