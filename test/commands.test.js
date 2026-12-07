@@ -22,7 +22,7 @@ test("menu command lists the FALCON MD demo commands", () => {
 });
 
 test("hi, hello, start and menu open the premium menu card", () => {
-  for (const command of ["hi", "hello", "start", "menu", "mainmenu"]) {
+  for (const command of ["hi", "hii", "hey", "hello", "start", "menu", "mainmenu"]) {
     const result = handleMessage(command, { whatsappRuntime: true, botMode: "PUBLIC" });
     assert.match(result, /FALCON MD/);
     assert.match(result, /PREMIUM CONTROL/);
