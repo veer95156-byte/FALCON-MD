@@ -13,7 +13,6 @@ import { loadOrCreateControlToken, startControlPanel } from "./src/control-panel
 import { InactivityTracker, normalizeMemberJid } from "./src/inactivity.js";
 import { extractMessageText, containsLink } from "./src/anti-link.js";
 import { buildGroupDeleteKeys, findParticipantByJids } from "./src/jid.js";
-import { resetGroupSenderKeyMemory } from "./src/group-sender-key.js";
 
 const PAIRING_MODE = process.argv.includes("--pair");
 const AUTH_DIR = process.env.WHATSAPP_AUTH_DIR ||
@@ -146,7 +145,7 @@ function getMentionJid(participant, fallbackIds = []) {
     null;
 }
 
-async function sendLinkWarning(sock, groupJid, mentionJid, signalKeyStore) {
+async function sendLinkWarning(sock, groupJid, mentionJid) {
   if (!mentionJid) {
     console.warn("[FALCON] Could not find a mentionable sender ID for the link warning.");
     return false;
@@ -165,16 +164,6 @@ async function sendLinkWarning(sock, groupJid, mentionJid, signalKeyStore) {
   ].join("\n");
 
   try {
-    // Reset this group's distribution memory before every outbound group
-    // message, not only before the revoke request.
-    try {
-      await resetGroupSenderKeyMemory(signalKeyStore, groupJid);
-      console.log("[FALCON] Refreshed group sender-key memory before link warning.");
-    } catch (resetError) {
-      console.warn("[FALCON] Could not refresh sender-key memory before warning:",
-        resetError?.message ?? resetError);
-    }
-
     await sock.sendMessage(groupJid, {
       text: warning,
       mentions: [mentionJid]
@@ -196,7 +185,7 @@ async function getGroupMetadata(sock, jid) {
   }
 }
 
-async function moderateGroupLink(sock, message, signalKeyStore) {
+async function moderateGroupLink(sock, message) {
   const jid = message.key?.remoteJid;
   if (!jid?.endsWith("@g.us")) return false;
 
@@ -281,16 +270,6 @@ async function moderateGroupLink(sock, message, signalKeyStore) {
 
   const mentionJid = getMentionJid(sender, senderIds);
 
-  // Refresh only this group's SenderKey distribution cache before sending
-  // the revoke. This helps recipients decrypt the delete protocol message.
-  try {
-    await resetGroupSenderKeyMemory(signalKeyStore, jid);
-    console.log("[FALCON] Refreshed group sender-key distribution memory before link deletion.");
-  } catch (error) {
-    console.warn("[FALCON] Could not refresh group sender-key memory; continuing with current state:",
-      error?.message ?? error);
-  }
-
   const deleteKeys = buildGroupDeleteKeys(message.key);
   let deleted = false;
   let deleteError = null;
@@ -324,7 +303,7 @@ async function moderateGroupLink(sock, message, signalKeyStore) {
     return false;
   }
 
-  await sendLinkWarning(sock, jid, mentionJid, signalKeyStore);
+  await sendLinkWarning(sock, jid, mentionJid);
   return true;
 }
 
@@ -539,7 +518,7 @@ async function connectToWhatsApp(dashboardInfo = null) {
       }
 
       try {
-        await moderateGroupLink(sock, message, state.keys);
+        await moderateGroupLink(sock, message);
       } catch (error) {
         console.error("[FALCON] Anti-Link handler error:", error?.message ?? error);
       }
