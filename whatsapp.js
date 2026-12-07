@@ -9,7 +9,7 @@ import { createInterface } from "node:readline/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { createControlToken, startControlPanel } from "./src/control-panel.js";
+import { loadOrCreateControlToken, startControlPanel } from "./src/control-panel.js";
 
 const PAIRING_MODE = process.argv.includes("--pair");
 const AUTH_DIR = PAIRING_MODE ? ".whatsapp-session-pairing" : ".whatsapp-session";
@@ -305,7 +305,7 @@ const isMainFile =
 if (isMainFile) {
   Promise.resolve().then(async () => {
     await loadControlSettings();
-    const token = createControlToken();
+    const token = await loadOrCreateControlToken(path.join(DATA_DIR, "control-panel-token"));
     const port = Number(process.env.CONTROL_PANEL_PORT || 8787);
     await startControlPanel({
       token,
@@ -315,7 +315,7 @@ if (isMainFile) {
     });
     console.log("\\n🌐 FALCON MD Control Panel: port " + port);
     console.log("Open Codespaces Ports tab and forward port " + port + ".");
-    console.log("PRIVATE dashboard access code (keep secret): " + token + "\\n");
+    console.log("Dashboard access is saved on this Codespace. First-time Chrome setup code: " + token);
     await connectToWhatsApp();
   }).catch(error => {
     console.error("FALCON MD could not start:", error);
