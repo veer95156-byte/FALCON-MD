@@ -517,8 +517,8 @@
           method: "POST",
           body: JSON.stringify({ groupJid, participantJids })
         });
-        setInactiveResult("Hindi warning sent to " + result.warned + " selected member(s).", true);
         await loadInactiveMembers();
+        setInactiveResult("Hindi warning sent to " + result.warned + " selected member(s).", true);
       } catch (error) {
         setInactiveResult(error.message);
       } finally {
@@ -554,11 +554,11 @@
         });
         const successes = (result.results || []).filter(item => item.success).length;
         const failures = (result.results || []).length - successes;
+        await loadInactiveMembers();
         setInactiveResult(
           successes + " member(s) removed." + (failures ? " " + failures + " could not be removed; check bot admin status." : ""),
           failures === 0
         );
-        await loadInactiveMembers();
       } catch (error) {
         setInactiveResult(error.message);
       } finally {
