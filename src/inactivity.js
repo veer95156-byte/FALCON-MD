@@ -1,0 +1,188 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+export const INACTIVE_AFTER_MS = 5 * 24 * 60 * 60 * 1000;
+const EMPTY_STORE = () => ({ version: 1, groups: {} });
+
+export function normalizeMemberJid(value) {
+  return String(value ?? "").replace(/:\\d+@/, "@").trim().toLowerCase();
+}
+
+export function canonicalParticipantJid(participant) {
+  const candidates = [
+    participant?.phoneNumber,
+    participant?.id,
+    participant?.jid,
+    participant?.lid
+  ]
+    .filter(value => typeof value === "string" && value.includes("@"))
+    .map(normalizeMemberJid);
+
+  return candidates.find(value => value.endsWith("@s.whatsapp.net")) ||
+    candidates.find(value => value.endsWith("@lid")) ||
+    candidates[0] ||
+    null;
+}
+
+export class InactivityTracker {
+  constructor(filePath, now = () => Date.now()) {
+    this.filePath = filePath;
+    this.now = now;
+    this.data = EMPTY_STORE();
+    this.loaded = false;
+    this.writeQueue = Promise.resolve();
+  }
+
+  async load() {
+    if (this.loaded) return;
+    await mkdir(path.dirname(this.filePath), { recursive: true });
+    try {
+      const parsed = JSON.parse(await readFile(this.filePath, "utf8"));
+      if (parsed && parsed.version === 1 && parsed.groups && typeof parsed.groups === "object") {
+        this.data = parsed;
+      }
+    } catch (error) {
+      if (error.code !== "ENOENT" && !(error instanceof SyntaxError)) throw error;
+    }
+    this.loaded = true;
+    await this.save();
+  }
+
+  async save() {
+    const snapshot = JSON.stringify(this.data, null, 2);
+    this.writeQueue = this.writeQueue.then(async () => {
+      await mkdir(path.dirname(this.filePath), { recursive: true });
+      await writeFile(this.filePath, snapshot, { encoding: "utf8", mode: 0o600 });
+    });
+    return this.writeQueue;
+  }
+
+  async seedGroup(metadata) {
+    await this.load();
+    const now = this.now();
+    const groupJid = normalizeMemberJid(metadata?.id);
+    if (!groupJid.endsWith("@g.us")) return;
+    const group = this.data.groups[groupJid] ||= {
+      subject: metadata.subject || groupJid,
+      members: {}
+    };
+    group.subject = metadata.subject || group.subject || groupJid;
+
+    for (const participant of metadata.participants || []) {
+      const jid = canonicalParticipantJid(participant);
+      if (!jid || group.members[jid]) continue;
+      group.members[jid] = {
+        lastActiveAt: now,
+        firstTrackedAt: now,
+        displayName: participant.notify || participant.name || participant.verifiedName || ""
+      };
+    }
+
+    await this.save();
+  }
+
+  async seedGroups(groups) {
+    for (const metadata of Object.values(groups || {})) {
+      await this.seedGroup(metadata);
+    }
+  }
+
+  async recordMessage(groupJid, senderIds, pushName = "") {
+    await this.load();
+    const jid = normalizeMemberJid(groupJid);
+    if (!jid.endsWith("@g.us")) return;
+    const candidates = (senderIds || [])
+      .filter(value => typeof value === "string" && value.includes("@"))
+      .map(normalizeMemberJid);
+    const memberJid = candidates.find(value => value.endsWith("@s.whatsapp.net")) ||
+      candidates.find(value => value.endsWith("@lid"));
+    if (!memberJid) return;
+
+    const group = this.data.groups[jid] ||= { subject: jid, members: {} };
+    const now = this.now();
+    const existing = group.members[memberJid] || {};
+    group.members[memberJid] = {
+      ...existing,
+      lastActiveAt: now,
+      firstTrackedAt: existing.firstTrackedAt || now,
+      displayName: pushName || existing.displayName || ""
+    };
+    await this.save();
+  }
+
+  async recordParticipantUpdate(update) {
+    await this.load();
+    const groupJid = normalizeMemberJid(update?.id);
+    if (!groupJid.endsWith("@g.us")) return;
+    const group = this.data.groups[groupJid] ||= { subject: groupJid, members: {} };
+    const now = this.now();
+
+    if (update.action === "add") {
+      for (const value of update.participants || []) {
+        const participant = typeof value === "string" ? { id: value } : value;
+        const jid = canonicalParticipantJid(participant);
+        if (!jid) continue;
+        group.members[jid] = {
+          lastActiveAt: now,
+          firstTrackedAt: now,
+          displayName: participant.notify || participant.name || ""
+        };
+      }
+    }
+
+    if (update.action === "remove" || update.action === "leave") {
+      for (const value of update.participants || []) {
+        const participant = typeof value === "string" ? { id: value } : value;
+        const jid = canonicalParticipantJid(participant);
+        if (jid) delete group.members[jid];
+      }
+    }
+
+    await this.save();
+  }
+
+  async listInactiveMembers(metadata, excludedJids = []) {
+    await this.seedGroup(metadata);
+    const groupJid = normalizeMemberJid(metadata.id);
+    const group = this.data.groups[groupJid];
+    const now = this.now();
+    const excluded = new Set(excludedJids.map(normalizeMemberJid));
+
+    const result = [];
+    for (const participant of metadata.participants || []) {
+      if (participant.admin === "admin" || participant.admin === "superadmin" ||
+          participant.isAdmin === true || participant.isSuperAdmin === true) continue;
+
+      const jid = canonicalParticipantJid(participant);
+      if (!jid || excluded.has(jid)) continue;
+      const record = group.members[jid];
+      if (!record) continue;
+      const inactiveMs = now - Number(record.lastActiveAt || now);
+      if (inactiveMs < INACTIVE_AFTER_MS) continue;
+
+      const fallbackName = jid.split("@")[0].split(":")[0];
+      result.push({
+        jid,
+        displayName: record.displayName || participant.notify || participant.name || fallbackName,
+        lastActiveAt: record.lastActiveAt,
+        inactiveDays: Math.floor(inactiveMs / (24 * 60 * 60 * 1000)),
+        warnedAt: record.warnedAt || null,
+        isAdmin: false
+      });
+    }
+
+    return result.sort((a, b) => a.lastActiveAt - b.lastActiveAt);
+  }
+
+  async markWarned(groupJid, participantJids) {
+    await this.load();
+    const jid = normalizeMemberJid(groupJid);
+    const group = this.data.groups[jid];
+    if (!group) return;
+    const now = this.now();
+    for (const memberJid of participantJids.map(normalizeMemberJid)) {
+      if (group.members[memberJid]) group.members[memberJid].warnedAt = now;
+    }
+    await this.save();
+  }
+}
