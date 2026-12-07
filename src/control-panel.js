@@ -92,8 +92,8 @@ export async function startControlPanel({ token, getSettings, updateSettings, po
           }
         }
         for (const key of ["welcomeMessage"]) {
-          if (key in patch && (typeof patch[key] !== "string" || patch[key].length > 500)) {
-            sendJson(res, 400, { error: key + " must be text under 500 characters." });
+          if (key in patch && (typeof patch[key] !== "string" || !patch[key].trim() || patch[key].length > 500)) {
+            sendJson(res, 400, { error: "Welcome message must contain 1–500 characters." });
             return;
           }
         }
