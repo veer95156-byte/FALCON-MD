@@ -1,0 +1,13 @@
+{
+  "name": "FALCON MD",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+  "postCreateCommand": "npm install",
+  "forwardPorts": [8787],
+  "portsAttributes": {
+    "8787": {
+      "label": "FALCON MD Dashboard",
+      "onAutoForward": "notify",
+      "visibility": "private"
+    }
+  }
+}
