@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { loadOrCreateControlToken, startControlPanel } from "./src/control-panel.js";
 import { InactivityTracker, normalizeMemberJid } from "./src/inactivity.js";
+import { extractMessageText, containsLink } from "./src/anti-link.js";
 
 const PAIRING_MODE = process.argv.includes("--pair");
 const AUTH_DIR = process.env.WHATSAPP_AUTH_DIR ||
@@ -173,27 +174,6 @@ async function sendLinkWarning(sock, groupJid, mentionJid) {
   }
 }
 
-function extractText(message = {}) {
-  const content =
-    message.ephemeralMessage?.message ??
-    message.viewOnceMessage?.message ??
-    message.viewOnceMessageV2?.message ??
-    message;
-
-  return (
-    content.conversation ??
-    content.extendedTextMessage?.text ??
-    content.imageMessage?.caption ??
-    content.videoMessage?.caption ??
-    content.documentMessage?.caption ??
-    ""
-  ).trim();
-}
-
-function containsLink(text) {
-  return /(?:https?:\/\/|www\.)\S+|\b(?:chat\.whatsapp\.com|wa\.me)\/\S+|\b[a-z0-9-]+\.(?:com|net|org|in|co|io|me|gg|app|site|info|xyz)(?:\/\S*)?/i.test(text);
-}
-
 async function getGroupMetadata(sock, jid) {
   try {
     return await sock.groupMetadata(jid);
@@ -209,30 +189,50 @@ async function moderateGroupLink(sock, message) {
   const jid = message.key?.remoteJid;
   if (!jid?.endsWith("@g.us")) return false;
 
-  const text = extractText(message.message);
+  const text = extractMessageText(message.message);
   if (!text || !containsLink(text)) return false;
 
-  const senderIds = [message.key?.participant, message.key?.participantAlt].filter(Boolean);
-  if (senderIds.length === 0) return false;
+  console.log("[FALCON] Link detected in group " + jid + ".");
+
+  const senderIds = [
+    message.key?.participant,
+    message.key?.participantAlt,
+    message.participant,
+    message.participantAlt
+  ].filter(value => typeof value === "string" && value.includes("@"));
+
+  if (senderIds.length === 0) {
+    console.warn("[FALCON] Link detected, but WhatsApp did not provide a sender ID. Message left untouched.");
+    return false;
+  }
 
   const metadata = await getGroupMetadata(sock, jid);
-  if (!metadata) return false;
+  if (!metadata) {
+    console.warn("[FALCON] Link detected, but group member details could not be loaded.");
+    return false;
+  }
 
   const sender = metadata.participants?.find(participant =>
     senderIds.some(senderId => participantMatches(participant, senderId))
   );
 
-  // If the sender's role cannot be verified, leave the message untouched.
-  if (!sender || participantIsAdmin(sender)) return false;
+  if (!sender) {
+    console.warn("[FALCON] Link detected, but sender identity could not be matched to a group member.");
+    return false;
+  }
+
+  if (participantIsAdmin(sender)) {
+    console.log("[FALCON] Link was sent by a group admin; admins are exempt.");
+    return false;
+  }
 
   const botIds = [sock.user?.id, sock.user?.lid, sock.user?.phoneNumber].filter(Boolean);
   const botParticipant = metadata.participants?.find(participant =>
     botIds.some(botId => participantMatches(participant, botId))
   );
 
-  // Deletion is attempted only when the linked account is a group admin.
   if (!participantIsAdmin(botParticipant)) {
-    console.warn("[FALCON] Anti-Link is ON, but the bot is not a group admin. Message left untouched.");
+    console.warn("[FALCON] Link detected, but the bot is not verified as a group admin. Promote the bot to admin; message left untouched.");
     return false;
   }
 
@@ -243,6 +243,8 @@ async function moderateGroupLink(sock, message) {
     console.log("[FALCON] Removed a non-admin link message from " + (metadata.subject || jid));
   } catch (error) {
     console.error("[FALCON] Could not remove link message:", error?.message ?? error);
+    console.error("[FALCON] Check that the bot is still a group admin and that the message key is valid.");
+    return false;
   }
 
   await sendLinkWarning(sock, jid, mentionJid);
@@ -440,7 +442,12 @@ async function connectToWhatsApp(dashboardInfo = null) {
       if (message.key?.fromMe === true) continue;
       try {
         const groupJid = message.key?.remoteJid;
-        const senderIds = [message.key?.participantAlt, message.key?.participant].filter(Boolean);
+        const senderIds = [
+          message.key?.participantAlt,
+          message.key?.participant,
+          message.participantAlt,
+          message.participant
+        ].filter(value => typeof value === "string" && value.includes("@"));
         if (groupJid?.endsWith("@g.us") && inactivityTracker && senderIds.length) {
           await inactivityTracker.recordMessage(groupJid, senderIds, message.pushName || "");
         }
