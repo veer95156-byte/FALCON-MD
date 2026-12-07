@@ -79,6 +79,18 @@
     .preview-box { margin-top:13px; padding:12px 13px; border:1px solid rgba(166,189,130,.18); border-radius:11px; background:rgba(5,17,10,.35); }
     .preview-title { margin-bottom:5px; color:var(--gold); font-size:9px; font-weight:850; letter-spacing:.14em; text-transform:uppercase; }
     .preview-text { color:#dce5d1; font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .feature-area { margin-top:17px; padding-top:15px; border-top:1px solid var(--line); }
+    .feature-area-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+    .feature-area-title { color:#cbd6c2; font-size:10px; font-weight:850; letter-spacing:.13em; text-transform:uppercase; }
+    .feature-area-note { color:var(--muted); font-size:10px; }
+    .toggle-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .toggle-card {
+      display:flex; align-items:center; gap:9px; min-width:0; padding:10px 11px;
+      border:1px solid var(--line); border-radius:10px; background:rgba(5,17,10,.38);
+    }
+    .toggle-card input { width:16px; height:16px; flex:0 0 auto; margin:0; accent-color:#b7c58e; cursor:pointer; }
+    .toggle-label { min-width:0; color:#dce5d1; font-size:11px; font-weight:700; }
+    .toggle-note { display:block; margin-top:2px; color:var(--muted); font-size:9px; font-weight:450; }
     .main-grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(300px,.85fr); gap:17px; align-items:start; }
     .console { padding:17px 19px 18px; }
     .console-screen {
@@ -149,7 +161,7 @@
     </section>
 
     <section class="stats" aria-label="Project status">
-      <div class="stat"><div class="stat-label">Available commands</div><div class="stat-value">12 <span class="stat-note">registered</span></div></div>
+      <div class="stat"><div class="stat-label">Available commands</div><div class="stat-value">13 <span class="stat-note">registered</span></div></div>
       <div class="stat"><div class="stat-label">Prefix mode</div><div class="stat-value">NONE <span class="stat-note">no dot required</span></div></div>
       <div class="stat"><div class="stat-label">Connection</div><div class="stat-value">LOCAL <span class="stat-note">demo only</span></div></div>
     </section>
@@ -186,6 +198,20 @@
           <div class="preview-title">Welcome message preview</div>
           <div id="welcome-preview" class="preview-text">Welcome New Member to FALCON MD Group! Please read the group rules.</div>
         </div>
+        <div class="feature-area">
+          <div class="feature-area-head">
+            <span class="feature-area-title">Feature preview switches</span>
+            <span class="feature-area-note">Browser-only · no WhatsApp actions</span>
+          </div>
+          <div class="toggle-grid">
+            <label class="toggle-card"><input type="checkbox" data-feature="welcome" id="feature-welcome"><span class="toggle-label">Group Welcome<span class="toggle-note">Welcome preview</span></span></label>
+            <label class="toggle-card"><input type="checkbox" data-feature="antilink" id="feature-antilink"><span class="toggle-label">Anti-Link<span class="toggle-note">Moderation preview</span></span></label>
+            <label class="toggle-card"><input type="checkbox" data-feature="admin" id="feature-admin"><span class="toggle-label">Admin Commands<span class="toggle-note">Admin preview</span></span></label>
+            <label class="toggle-card"><input type="checkbox" data-feature="sticker" id="feature-sticker"><span class="toggle-label">Sticker Tools<span class="toggle-note">Media preview</span></span></label>
+            <label class="toggle-card"><input type="checkbox" data-feature="aichat" id="feature-aichat"><span class="toggle-label">AI Chat<span class="toggle-note">Chat preview</span></span></label>
+            <label class="toggle-card"><input type="checkbox" data-feature="autoreply" id="feature-autoreply"><span class="toggle-label">Auto Reply<span class="toggle-note">Reply preview</span></span></label>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -218,7 +244,7 @@
         <h2 class="panel-title">Command library</h2>
         <p class="command-intro">Select any command to test its current response.</p>
         <div class="category">
-          <div class="category-head"><span class="category-title">General</span><span class="category-count">06 commands</span></div>
+          <div class="category-head"><span class="category-title">General</span><span class="category-count">07 commands</span></div>
           <div class="command-list">
             <button class="command-btn" type="button" data-command="menu"><span>menu</span><span>↗</span></button>
             <button class="command-btn" type="button" data-command="help"><span>help</span><span>↗</span></button>
@@ -226,6 +252,7 @@
             <button class="command-btn" type="button" data-command="owner"><span>owner</span><span>↗</span></button>
             <button class="command-btn" type="button" data-command="about"><span>about</span><span>↗</span></button>
             <button class="command-btn" type="button" data-command="botname"><span>botname</span><span>↗</span></button>
+            <button class="command-btn" type="button" data-command="features"><span>features</span><span>↗</span></button>
           </div>
         </div>
         <div class="category">
@@ -260,7 +287,8 @@
     const DEFAULT_SETTINGS = {
       botName: "FALCON MD",
       ownerName: "",
-      welcomeMessage: "Welcome {name} to {group}! Please read the group rules and enjoy your stay."
+      welcomeMessage: "Welcome {name} to {group}! Please read the group rules and enjoy your stay.",
+      features: { welcome: false, antilink: false, admin: false, sticker: false, aichat: false, autoreply: false }
     };
 
     const output = document.querySelector("#output");
@@ -282,7 +310,8 @@
           currentSettings = {
             botName: typeof parsed.botName === "string" ? parsed.botName.slice(0, 32) : DEFAULT_SETTINGS.botName,
             ownerName: typeof parsed.ownerName === "string" ? parsed.ownerName.slice(0, 48) : "",
-            welcomeMessage: typeof parsed.welcomeMessage === "string" ? parsed.welcomeMessage.slice(0, 240) : DEFAULT_SETTINGS.welcomeMessage
+            welcomeMessage: typeof parsed.welcomeMessage === "string" ? parsed.welcomeMessage.slice(0, 240) : DEFAULT_SETTINGS.welcomeMessage,
+            features: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.features).map(key => [key, parsed.features?.[key] === true]))
           };
         }
       } catch {
@@ -292,6 +321,9 @@
       botNameInput.value = currentSettings.botName;
       ownerNameInput.value = currentSettings.ownerName;
       welcomeInput.value = currentSettings.welcomeMessage;
+      document.querySelectorAll("[data-feature]").forEach(toggle => {
+        toggle.checked = currentSettings.features[toggle.dataset.feature] === true;
+      });
       applySettings();
     }
 
@@ -311,7 +343,10 @@
       currentSettings = {
         botName: botNameInput.value.trim().slice(0, 32) || DEFAULT_SETTINGS.botName,
         ownerName: ownerNameInput.value.trim().slice(0, 48),
-        welcomeMessage: welcomeInput.value.trim().slice(0, 240) || DEFAULT_SETTINGS.welcomeMessage
+        welcomeMessage: welcomeInput.value.trim().slice(0, 240) || DEFAULT_SETTINGS.welcomeMessage,
+        features: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.features).map(key => [
+          key, document.querySelector('[data-feature="' + key + '"]').checked
+        ]))
       };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(currentSettings));
@@ -327,6 +362,7 @@
       botNameInput.value = currentSettings.botName;
       ownerNameInput.value = currentSettings.ownerName;
       welcomeInput.value = currentSettings.welcomeMessage;
+      document.querySelectorAll("[data-feature]").forEach(toggle => { toggle.checked = false; });
       try {
         localStorage.removeItem(STORAGE_KEY);
         settingsStatus.textContent = "Default settings restored.";
@@ -371,6 +407,11 @@
 
     document.querySelector("#save-settings").addEventListener("click", saveSettings);
     document.querySelector("#reset-settings").addEventListener("click", resetSettings);
+    document.querySelectorAll("[data-feature]").forEach(toggle => {
+      toggle.addEventListener("change", () => {
+        settingsStatus.textContent = "Feature preview changed. Click SAVE SETTINGS to keep it.";
+      });
+    });
     botNameInput.addEventListener("input", () => { welcomePreview.textContent = previewWelcome(); });
     welcomeInput.addEventListener("input", () => { welcomePreview.textContent = previewWelcome(); });
 
