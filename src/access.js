@@ -2,7 +2,10 @@
 // Public command access is deliberately disabled.
 export function parseModeCommand(input) {
   const parts = String(input ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!parts.length || !["mode", "botmode", "privacy"].includes(parts[0]) || parts.length > 2) return null;
+  if (!parts.length) return null;
+  if (parts.length === 1 && parts[0] === "mp") return "private";
+  if (parts.length === 1 && parts[0] === "ms") return "status";
+  if (!["mode", "botmode", "privacy"].includes(parts[0]) || parts.length > 2) return null;
   const action = parts[1] || "status";
   return ["private", "public", "status"].includes(action) ? action : null;
 }
