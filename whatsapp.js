@@ -5,13 +5,15 @@ import makeWASocket, {
   useMultiFileAuthState
 } from "@whiskeysockets/baileys";
 import qrcode from "qrcode-terminal";
+import { createInterface } from "node:readline/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { handleMessage } from "./src/commands.js";
 import { parseModeCommand, isPublicCommand, isOwnerChat } from "./src/access.js";
 
-const AUTH_DIR = ".whatsapp-session";
+const PAIRING_MODE = process.argv.includes("--pair");
+const AUTH_DIR = PAIRING_MODE ? ".whatsapp-session-pairing" : ".whatsapp-session";
 const DATA_DIR = ".falcon-data";
 const GROUP_SETTINGS_FILE = path.join(DATA_DIR, "groups.json");
 const BOT_SETTINGS_FILE = path.join(DATA_DIR, "bot-settings.json");
@@ -266,16 +268,41 @@ async function connectToWhatsApp() {
 
   sock.ev.on("creds.update", saveCreds);
 
-  sock.ev.on("connection.update", update => {
+  let pairingCodeRequested = false;
+
+  sock.ev.on("connection.update", async update => {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
-      console.log("\nScan this QR using WhatsApp > Linked devices > Link a device:\n");
-      qrcode.generate(qr, { small: true });
+      if (PAIRING_MODE && !sock.authState.creds.registered && !pairingCodeRequested) {
+        pairingCodeRequested = true;
+        const rl = createInterface({ input: process.stdin, output: process.stdout });
+        try {
+          console.log("\nPAIRING CODE MODE — QR is disabled.");
+          const phoneNumber = (await rl.question(
+            "Enter your WhatsApp number with country code, digits only (India: 91 followed by your number): "
+          )).trim();
+          if (!/^[1-9][0-9]{7,14}$/.test(phoneNumber)) {
+            throw new Error("Enter 8–15 digits with country code. Do not use +, spaces, or dashes.");
+          }
+          const code = await sock.requestPairingCode(phoneNumber);
+          console.log("\nYour WhatsApp pairing code: " + code);
+          console.log("On your phone: WhatsApp > Linked devices > Link a device > Link with phone number instead.");
+          console.log("Enter the code above on your phone. Do not share it with anyone.");
+        } catch (error) {
+          pairingCodeRequested = false;
+          console.error("[FALCON] Could not generate pairing code:", error?.message ?? error);
+        } finally {
+          rl.close();
+        }
+      } else if (!PAIRING_MODE) {
+        console.log("\nScan this QR using WhatsApp > Linked devices > Link a device:\n");
+        qrcode.generate(qr, { small: true });
+      }
     }
 
     if (connection === "open") {
-      console.log("✅ FALCON MD connected to WhatsApp.");
+      console.log("✅ FALCON MD connected to WhatsApp using " + (PAIRING_MODE ? "phone-number pairing" : "QR/session") + ".");
       console.log("Bot mode: " + botMode.toUpperCase() + ". Owner commands work from this linked account in groups or its own chat.");
       console.log("Owner controls: mode private/public/status; antilink on/off/status in a group.");
       console.log("Make this linked account a group admin to enable link removal.");
