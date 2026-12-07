@@ -66,7 +66,7 @@ function extractText(message = {}) {
 }
 
 function containsLink(text) {
-  return /(?:https?:\/\/|www\.)\S+|\b(?:chat\.whatsapp\.com|wa\.me)\/\S+/i.test(text);
+  return /(?:https?:\/\/|www\.)\S+|\b(?:chat\.whatsapp\.com|wa\.me)\/\S+|\b[a-z0-9-]+\.(?:com|net|org|in|co|io|me|gg|app|site|info|xyz)(?:\/\S*)?/i.test(text);
 }
 
 async function getGroupMetadata(sock, jid) {
