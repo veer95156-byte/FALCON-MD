@@ -16,7 +16,7 @@ test("mode command supports private, public, status and aliases", () => {
   assert.equal(parseModeCommand("hello"), null);
 });
 
-test("only basic informational commands are public", () => {
+test("regular commands are public, but owner and moderation controls are private", () => {
   assert.equal(isPublicCommand("menu", "public"), true);
   assert.equal(isPublicCommand("ping", "public"), true);
   assert.equal(isPublicCommand("features", "public"), true);
