@@ -13,7 +13,7 @@ const commands = {
     "│ owner      - Owner information",
     "│ about      - Bot project status",
     "├────〔 GROUP FEATURES 〕────",
-    "│ welcome    - Welcome message",
+    "│ welcome    - Welcome message preview",
     "│ antilink   - Link moderation",
     "│ admin      - Admin commands",
     "├────〔 EXTRA FEATURES 〕─────",
@@ -30,12 +30,23 @@ const commands = {
 
   ping: () => "Pong! FALCON MD command demo is running.",
 
-  owner: () => "Owner information is not configured yet.",
+  owner: settings =>
+    settings?.ownerName?.trim()
+      ? `Owner: ${settings.ownerName.trim()} (browser-local setting only).`
+      : "Owner information is not configured. Add it in Owner & Bot Settings.",
 
-  about: () =>
-    "FALCON MD is currently a local command-system prototype. It is not connected to WhatsApp.",
+  about: settings => {
+    const name = settings?.botName?.trim() || "FALCON MD";
+    return `${name} is currently a local command-system prototype. It is not connected to WhatsApp.`;
+  },
 
-  welcome: () => notConnected,
+  welcome: settings => {
+    const template = settings?.welcomeMessage?.trim();
+    return template
+      ? `Saved welcome template (preview only):\n${template}\n\nThis message is not sent to WhatsApp.`
+      : "Set a welcome template in Owner & Bot Settings. This is only a browser preview; WhatsApp is not connected.";
+  },
+
   antilink: () => notConnected,
   admin: () => notConnected,
   sticker: () => notConnected,
@@ -43,12 +54,12 @@ const commands = {
   autoreply: () => notConnected
 };
 
-export function handleMessage(input) {
+export function handleMessage(input, settings = {}) {
   const command = String(input ?? "").trim().toLowerCase();
   if (!command) return null;
 
   const handler = commands[command];
-  return handler ? handler() : null;
+  return handler ? handler(settings) : null;
 }
 
 export function getCommandNames() {
