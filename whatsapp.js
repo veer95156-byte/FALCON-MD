@@ -305,7 +305,15 @@ const isMainFile =
 if (isMainFile) {
   Promise.resolve().then(async () => {
     await loadControlSettings();
-    const token = await loadOrCreateControlToken(path.join(DATA_DIR, "control-panel-token"));
+    const tokenFile = path.join(DATA_DIR, "control-panel-token");
+    let firstDashboardSetup = false;
+    try {
+      await readFile(tokenFile, "utf8");
+    } catch (error) {
+      if (error.code === "ENOENT") firstDashboardSetup = true;
+      else throw error;
+    }
+    const token = await loadOrCreateControlToken(tokenFile);
     const port = Number(process.env.CONTROL_PANEL_PORT || 8787);
     await startControlPanel({
       token,
@@ -315,7 +323,11 @@ if (isMainFile) {
     });
     console.log("\\n🌐 FALCON MD Control Panel: port " + port);
     console.log("Open Codespaces Ports tab and forward port " + port + ".");
-    console.log("Dashboard access is saved on this Codespace. First-time Chrome setup code: " + token);
+    if (firstDashboardSetup) {
+      console.log("First-time Chrome dashboard code (keep private): " + token);
+    } else {
+      console.log("Chrome dashboard access is already saved. Open port 8787 from your remembered Chrome profile.");
+    }
     await connectToWhatsApp();
   }).catch(error => {
     console.error("FALCON MD could not start:", error);
