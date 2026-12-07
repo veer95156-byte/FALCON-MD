@@ -1,6 +1,5 @@
-// FALCON MD — owner-controlled WhatsApp command bot.
-// Baileys is an unofficial WhatsApp Web integration. No automated replies,
-// public command mode, group moderation, bulk messaging, or media processing.
+// FALCON MD — focused group tools: Anti-Link and Welcome Message only.
+// Baileys is an unofficial WhatsApp Web integration; account restrictions remain possible.
 import makeWASocket, {
   DisconnectReason,
   useMultiFileAuthState
@@ -9,48 +8,45 @@ import qrcode from "qrcode-terminal";
 import { createInterface } from "node:readline/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { handleMessage } from "./src/commands.js";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createControlToken, startControlPanel } from "./src/control-panel.js";
-import { parseModeCommand, isOwnerChat } from "./src/access.js";
 
 const PAIRING_MODE = process.argv.includes("--pair");
 const AUTH_DIR = PAIRING_MODE ? ".whatsapp-session-pairing" : ".whatsapp-session";
-const BOT_MODE = "PRIVATE";
+const DATA_DIR = ".falcon-data";
+const CONTROL_SETTINGS_FILE = path.join(DATA_DIR, "control-settings.json");
 
 const settings = {
-  botName: process.env.BOT_NAME?.trim() || "FALCON MD",
-  ownerName: process.env.OWNER_NAME?.trim() || "",
-  whatsappRuntime: true,
-  botMode: BOT_MODE,
-  botEnabled: true,
-  menuEnabled: true,
-  infoEnabled: true,
-  features: {}
+  antiLinkEnabled: false,
+  welcomeEnabled: false,
+  welcomeMessage: "Welcome {name} to {group}! Please read the group rules and enjoy your stay.",
+  connected: false
 };
-
-const LIVE_COMMANDS = new Set([
-  "menu", "hi", "hii", "hey", "hello", "start", "mainmenu",
-  "groupmenu", "toolsmenu", "ownermenu",
-  "m", "g", "t", "o", "h", "p", "a", "bn", "ow", "f", "s",
-  "help", "ping", "about", "botname", "owner", "features", "safety"
-]);
-
-const PREVIEW_ONLY_COMMANDS = new Set([
-  "welcome", "admin", "antilink", "sticker", "aichat", "autoreply", "replytest"
-]);
 
 let reconnectTimer = null;
 let stopping = false;
-let whatsappConnected = false;
 
-const MENU_COMMANDS = new Set([
-  "menu", "hi", "hii", "hey", "hello", "start", "mainmenu",
-  "groupmenu", "toolsmenu", "ownermenu", "m", "g", "t", "o"
-]);
-const INFO_COMMANDS = new Set([
-  "help", "ping", "about", "botname", "owner", "features", "safety",
-  "h", "p", "a", "bn", "ow", "f", "s"
-]);
+function normalizeJid(value) {
+  return String(value ?? "").replace(/:\\d+@/, "@").trim().toLowerCase();
+}
+
+function participantMatches(participant, jid) {
+  if (!participant || !jid) return false;
+  const candidates = [
+    participant.id,
+    participant.jid,
+    participant.phoneNumber,
+    participant.lid
+  ].filter(Boolean);
+  return candidates.some(candidate => normalizeJid(candidate) === normalizeJid(jid));
+}
+
+function participantIsAdmin(participant) {
+  return participant?.admin === "admin" ||
+    participant?.admin === "superadmin" ||
+    participant?.isAdmin === true ||
+    participant?.isSuperAdmin === true;
+}
 
 function extractText(message = {}) {
   const content =
@@ -64,102 +60,137 @@ function extractText(message = {}) {
     content.extendedTextMessage?.text ??
     content.imageMessage?.caption ??
     content.videoMessage?.caption ??
+    content.documentMessage?.caption ??
     ""
   ).trim();
 }
 
-async function sendText(sock, jid, text) {
-  await sock.sendMessage(jid, { text });
+function containsLink(text) {
+  return /(?:https?:\/\/|www\.)\S+|\b(?:chat\.whatsapp\.com|wa\.me)\/\S+/i.test(text);
 }
 
-async function handleOwnerCommand(sock, jid, text) {
-  if (!settings.botEnabled) return false;
-
-  const requestedMode = parseModeCommand(text);
-  if (requestedMode) {
-    if (requestedMode === "public") {
-      await sendText(sock, jid,
-        "PUBLIC mode is disabled. FALCON MD stays PRIVATE and accepts commands only from its linked account.");
-      return true;
-    }
-
-    await sendText(sock, jid,
-      requestedMode === "private"
-        ? "FALCON MD is already in PRIVATE mode. Only commands sent from this linked account are processed."
-        : "FALCON MD mode: PRIVATE (locked).");
-    return true;
+async function getGroupMetadata(sock, jid) {
+  try {
+    return await sock.groupMetadata(jid);
+  } catch (error) {
+    console.error("[FALCON] Could not read group details:", error?.message ?? error);
+    return null;
   }
+}
 
-  const command = text.trim().split(/\s+/)[0]?.toLowerCase();
-  if (MENU_COMMANDS.has(command) && !settings.menuEnabled) return false;
-  if (INFO_COMMANDS.has(command) && !settings.infoEnabled) return false;
-  if (!LIVE_COMMANDS.has(command)) {
-    if (PREVIEW_ONLY_COMMANDS.has(command)) {
-      await sendText(sock, jid,
-        "This command is a browser-only preview and is disabled in WhatsApp. No action was performed.");
-      return true;
-    }
+async function moderateGroupLink(sock, message) {
+  if (!settings.antiLinkEnabled) return false;
+
+  const jid = message.key?.remoteJid;
+  if (!jid?.endsWith("@g.us")) return false;
+
+  const text = extractText(message.message);
+  if (!text || !containsLink(text)) return false;
+
+  const senderJid = message.key?.participant;
+  if (!senderJid) return false;
+
+  const metadata = await getGroupMetadata(sock, jid);
+  if (!metadata) return false;
+
+  const sender = metadata.participants?.find(participant =>
+    participantMatches(participant, senderJid)
+  );
+
+  // If the sender's role cannot be verified, leave the message untouched.
+  if (!sender || participantIsAdmin(sender)) return false;
+
+  const botParticipant = metadata.participants?.find(participant =>
+    participantMatches(participant, sock.user?.id) ||
+    participantMatches(participant, sock.user?.lid)
+  );
+
+  // Deletion is attempted only when the linked account is a group admin.
+  if (!participantIsAdmin(botParticipant)) {
+    console.warn("[FALCON] Anti-Link is ON, but the bot is not a group admin. Message left untouched.");
     return false;
   }
 
-  const reply = handleMessage(text, settings);
-  if (!reply) return false;
-
-  await sendText(sock, jid, reply);
-  console.log("[FALCON] Owner command handled: " + command);
-  return true;
+  try {
+    await sock.sendMessage(jid, { delete: message.key });
+    console.log("[FALCON] Removed a non-admin link message from " + (metadata.subject || jid));
+    return true;
+  } catch (error) {
+    console.error("[FALCON] Could not remove link message:", error?.message ?? error);
+    return false;
+  }
 }
 
-const CONTROL_SETTINGS_FILE = path.join(".falcon-data", "control-settings.json");
+function makeWelcomeText(template, participantIds, groupName) {
+  const names = participantIds.map(jid => "@" + String(jid).split("@")[0]);
+  return template
+    .slice(0, 500)
+    .replaceAll("{name}", names.join(", "))
+    .replaceAll("{group}", groupName || "this group");
+}
+
+async function handleNewParticipants(sock, update) {
+  if (!settings.welcomeEnabled || update?.action !== "add") return;
+
+  const jid = update.id;
+  const participantIds = Array.isArray(update.participants)
+    ? update.participants.filter(value => typeof value === "string" && value.includes("@"))
+    : [];
+
+  if (!jid?.endsWith("@g.us") || participantIds.length === 0) return;
+
+  const metadata = await getGroupMetadata(sock, jid);
+  const groupName = metadata?.subject || "this group";
+  const text = makeWelcomeText(settings.welcomeMessage, participantIds, groupName);
+
+  try {
+    await sock.sendMessage(jid, { text, mentions: participantIds });
+    console.log("[FALCON] Welcome message sent in " + groupName);
+  } catch (error) {
+    console.error("[FALCON] Could not send welcome message:", error?.message ?? error);
+  }
+}
 
 function getControlSettings() {
   return {
-    connected: whatsappConnected,
-    mode: "PRIVATE",
-    botEnabled: settings.botEnabled,
-    menuEnabled: settings.menuEnabled,
-    infoEnabled: settings.infoEnabled,
-    botName: settings.botName,
-    ownerName: settings.ownerName
+    connected: settings.connected,
+    antiLinkEnabled: settings.antiLinkEnabled,
+    welcomeEnabled: settings.welcomeEnabled,
+    welcomeMessage: settings.welcomeMessage
   };
 }
 
 async function loadControlSettings() {
-  const { mkdir, readFile } = await import("node:fs/promises");
-  await mkdir(".falcon-data", { recursive: true });
+  await mkdir(DATA_DIR, { recursive: true });
   try {
     const saved = JSON.parse(await readFile(CONTROL_SETTINGS_FILE, "utf8"));
-    settings.botEnabled = saved.botEnabled !== false;
-    settings.menuEnabled = saved.menuEnabled !== false;
-    settings.infoEnabled = saved.infoEnabled !== false;
-    if (typeof saved.botName === "string") settings.botName = saved.botName.slice(0, 48);
-    if (typeof saved.ownerName === "string") settings.ownerName = saved.ownerName.slice(0, 48);
+    settings.antiLinkEnabled = saved.antiLinkEnabled === true;
+    settings.welcomeEnabled = saved.welcomeEnabled === true;
+    if (typeof saved.welcomeMessage === "string") {
+      settings.welcomeMessage = saved.welcomeMessage.slice(0, 500);
+    }
   } catch (error) {
-    if (error.code !== "ENOENT") console.error("[FALCON] Could not read control settings:", error.message);
+    if (error.code !== "ENOENT") {
+      console.error("[FALCON] Could not read control settings:", error.message);
+    }
   }
 }
 
 async function updateControlSettings(patch) {
-  for (const key of ["botEnabled", "menuEnabled", "infoEnabled"]) {
-    if (key in patch) settings[key] = patch[key];
-  }
-  for (const key of ["botName", "ownerName"]) {
-    if (key in patch) settings[key] = patch[key].trim().slice(0, 48);
-  }
-  const { mkdir, writeFile } = await import("node:fs/promises");
-  await mkdir(".falcon-data", { recursive: true });
+  if ("antiLinkEnabled" in patch) settings.antiLinkEnabled = patch.antiLinkEnabled;
+  if ("welcomeEnabled" in patch) settings.welcomeEnabled = patch.welcomeEnabled;
+  if ("welcomeMessage" in patch) settings.welcomeMessage = patch.welcomeMessage.trim().slice(0, 500);
+
+  await mkdir(DATA_DIR, { recursive: true });
   await writeFile(CONTROL_SETTINGS_FILE, JSON.stringify({
-    botEnabled: settings.botEnabled,
-    menuEnabled: settings.menuEnabled,
-    infoEnabled: settings.infoEnabled,
-    botName: settings.botName,
-    ownerName: settings.ownerName
+    antiLinkEnabled: settings.antiLinkEnabled,
+    welcomeEnabled: settings.welcomeEnabled,
+    welcomeMessage: settings.welcomeMessage
   }, null, 2), { mode: 0o600 });
 }
 
 async function connectToWhatsApp() {
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-
   const sock = makeWASocket({
     auth: state,
     markOnlineOnConnect: false,
@@ -167,7 +198,6 @@ async function connectToWhatsApp() {
   });
 
   sock.ev.on("creds.update", saveCreds);
-
   let pairingCodeRequested = false;
 
   sock.ev.on("connection.update", async update => {
@@ -178,7 +208,7 @@ async function connectToWhatsApp() {
         pairingCodeRequested = true;
         const rl = createInterface({ input: process.stdin, output: process.stdout });
         try {
-          console.log("\nPAIRING CODE MODE — QR is disabled.");
+          console.log("\\nPAIRING CODE MODE — QR is disabled.");
           const phoneNumber = (await rl.question(
             "Enter your WhatsApp number with country code, digits only (India: 91 followed by your number): "
           )).trim();
@@ -186,7 +216,7 @@ async function connectToWhatsApp() {
             throw new Error("Enter 8–15 digits with country code. Do not use +, spaces, or dashes.");
           }
           const code = await sock.requestPairingCode(phoneNumber);
-          console.log("\nYour WhatsApp pairing code: " + code);
+          console.log("\\nYour WhatsApp pairing code: " + code);
           console.log("On your phone: WhatsApp > Linked devices > Link a device > Link with phone number instead.");
           console.log("Enter the code on your phone. Never share it with anyone.");
         } catch (error) {
@@ -196,19 +226,20 @@ async function connectToWhatsApp() {
           rl.close();
         }
       } else if (!PAIRING_MODE) {
-        console.log("\nScan this QR using WhatsApp > Linked devices > Link a device:\n");
+        console.log("\\nScan this QR using WhatsApp > Linked devices > Link a device:\\n");
         qrcode.generate(qr, { small: true });
       }
     }
 
     if (connection === "open") {
-      whatsappConnected = true;
+      settings.connected = true;
       console.log("✅ FALCON MD connected to WhatsApp.");
-      console.log("Mode: PRIVATE only. Commands from other accounts are ignored.");
-      console.log("Automatic replies, public mode, Anti-Link deletion, group actions, and bulk messaging are disabled.");
+      console.log("Live features: " +
+        (settings.antiLinkEnabled ? "Anti-Link ON" : "Anti-Link OFF") + " · " +
+        (settings.welcomeEnabled ? "Welcome ON" : "Welcome OFF"));
     }
 
-    if (connection === "close") whatsappConnected = false;
+    if (connection === "close") settings.connected = false;
 
     if (connection === "close" && !stopping) {
       const statusCode = lastDisconnect?.error?.output?.statusCode;
@@ -230,24 +261,22 @@ async function connectToWhatsApp() {
   });
 
   sock.ev.on("messages.upsert", async event => {
-    if (event.type !== "notify" && event.type !== "append") return;
-
+    if (event.type !== "notify") return;
     for (const message of event.messages ?? []) {
-      const jid = message.key?.remoteJid;
-      if (!jid || jid === "status@broadcast" || message.key?.fromMe !== true) continue;
-
-      const text = extractText(message.message);
-      if (!text) continue;
-
-      // The linked account may control the bot in its own chat or a group.
-      // Other people's messages never trigger replies or moderation actions.
-      if (!jid.endsWith("@g.us") && !isOwnerChat(sock, jid)) continue;
-
+      if (message.key?.fromMe === true) continue;
       try {
-        await handleOwnerCommand(sock, jid, text);
+        await moderateGroupLink(sock, message);
       } catch (error) {
-        console.error("[FALCON] Owner command failed:", error?.message ?? error);
+        console.error("[FALCON] Anti-Link handler error:", error?.message ?? error);
       }
+    }
+  });
+
+  sock.ev.on("group-participants.update", async update => {
+    try {
+      await handleNewParticipants(sock, update);
+    } catch (error) {
+      console.error("[FALCON] Welcome handler error:", error?.message ?? error);
     }
   });
 
@@ -257,7 +286,7 @@ async function connectToWhatsApp() {
 process.on("SIGINT", () => {
   stopping = true;
   if (reconnectTimer) clearTimeout(reconnectTimer);
-  console.log("\nFALCON MD stopped.");
+  console.log("\\nFALCON MD stopped.");
   process.exit(0);
 });
 
@@ -282,9 +311,9 @@ if (isMainFile) {
       getSettings: getControlSettings,
       updateSettings: updateControlSettings
     });
-    console.log("\n🌐 FALCON MD Control Panel: port " + port);
+    console.log("\\n🌐 FALCON MD Control Panel: port " + port);
     console.log("Open Codespaces Ports tab and forward port " + port + ".");
-    console.log("PRIVATE dashboard access code (keep secret): " + token + "\n");
+    console.log("PRIVATE dashboard access code (keep secret): " + token + "\\n");
     await connectToWhatsApp();
   }).catch(error => {
     console.error("FALCON MD could not start:", error);
