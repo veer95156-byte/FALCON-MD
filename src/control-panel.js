@@ -79,21 +79,21 @@ export async function startControlPanel({ token, getSettings, updateSettings, po
 
       if (req.method === "POST" && pathname === "/api/settings") {
         const patch = await readJsonBody(req);
-        const allowed = new Set(["botEnabled", "menuEnabled", "infoEnabled", "botName", "ownerName"]);
+        const allowed = new Set(["antiLinkEnabled", "welcomeEnabled", "welcomeMessage"]);
         const keys = Object.keys(patch);
         if (!keys.length || keys.some(key => !allowed.has(key))) {
           sendJson(res, 400, { error: "Unsupported setting." });
           return;
         }
-        for (const key of ["botEnabled", "menuEnabled", "infoEnabled"]) {
+        for (const key of ["antiLinkEnabled", "welcomeEnabled"]) {
           if (key in patch && typeof patch[key] !== "boolean") {
             sendJson(res, 400, { error: key + " must be ON or OFF." });
             return;
           }
         }
-        for (const key of ["botName", "ownerName"]) {
-          if (key in patch && (typeof patch[key] !== "string" || patch[key].length > 48)) {
-            sendJson(res, 400, { error: key + " must be text under 48 characters." });
+        for (const key of ["welcomeMessage"]) {
+          if (key in patch && (typeof patch[key] !== "string" || patch[key].length > 500)) {
+            sendJson(res, 400, { error: key + " must be text under 500 characters." });
             return;
           }
         }
