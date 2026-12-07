@@ -49,7 +49,7 @@ For the current linked WhatsApp account, do **not** pair it on a second VM while
 - Lets the owner manually select and remove up to **10 warned members at a time** after a separate dashboard confirmation.
 - The bot must be a group admin to remove members.
 - Existing members' tracking starts when the tracker is first enabled; new members' tracking starts when they join.
-- If the bot is disconnected for more than 5 minutes, the baseline is reset when it reconnects so downtime is not counted as member inactivity.
+- If the bot is disconnected or its heartbeat pauses for more than 5 minutes, the baseline is reset so downtime is not counted as member inactivity.
 
 No public command mode, bulk messaging, Auto Reply, AI / Sticker tools, automatic member removal, or other group admin automation is enabled.
 
